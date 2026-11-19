@@ -49,5 +49,13 @@ def test_health_endpoint():
     return True
 
 
+import unittest
+
+
+class TestHealthEndpoint(unittest.TestCase):
+    def test_health_endpoint_testcase(self):
+        self.assertTrue(test_health_endpoint())
+
+
 if __name__ == "__main__":
-    test_health_endpoint()
+    unittest.main()
