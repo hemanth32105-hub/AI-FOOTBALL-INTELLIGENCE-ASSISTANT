@@ -151,4 +151,33 @@ Executed via: `python backend/tests/test_health.py`
 
 ---
 
-*(Phase 2 is fully implemented, verified, and ready for review. Next Phase: Phase 3 — Match Centre.)*
+## 8. Architectural Audit: Dynamic Match-Driven Platform & Match Context Protocol
+
+### 8.1 Backend Dynamic Readiness
+- **Audited Status: FULLY COMPLIANT**
+- The backend contains zero hardcoded matches, scores, or teams.
+- All endpoints accept dynamic identifiers (`/api/competitions/{id}/seasons/{id}/matches`, `/api/matches/{match_id}`, `/api/matches/{match_id}/events`, `/api/matches/{match_id}/lineups`, `/api/matches/{match_id}/360`, `/api/matches/{match_id}/availability`).
+- Any match available in the StatsBomb Open Data catalog can be loaded dynamically, cached atomically, and served to the client on demand.
+
+### 8.2 Frontend Active Match Context Design (Scheduled for Phase 3)
+- **Current Status:** Not yet implemented in Phase 1/Phase 2 (placeholder shells only).
+- **Target Implementation:** Phase 3 (Match Centre initialization).
+- **Architecture Design:**
+  - `MatchContext.tsx` provider wrapped at the application root (`App.tsx`).
+  - Stores `selectedMatchId: number | null` and `selectedMatch: MatchInfo | null`.
+  - Exposes `useMatch()` hook consumed across all 6 sections (Match Centre, Team Analytics, Tactical Viz, Player Analytics, Minute-by-Minute, AI Intelligence).
+- **Stale Data Prevention Protocol:**
+  - When `selectedMatchId` transitions from Match A to Match B:
+    1. Downstream query caches are immediately invalidated and purged.
+    2. Active page state transitions to a loading skeleton before rendering Match B.
+    3. No components display cached statistics from Match A while Match B loads.
+    4. If no match is selected, pages display an explicit "Awaiting Match Selection" callout.
+
+### 8.3 Hardcoded Data Audit in Production Components
+- **Audit Result: ZERO HARDCODED PRODUCTION FOOTBALL DATA**
+- Scanned all TypeScript/React components in `frontend/src/`.
+- No hardcoded team names, player rosters, match scores, or fake charts exist in any production UI view. All metrics originate from retrieved StatsBomb JSON feeds.
+
+---
+
+*(Phase 2 is fully implemented, verified, and audited. Ready for Phase 3 authorization.)*

@@ -27,7 +27,26 @@ The platform is structured into six core modules:
 
 ---
 
-### 3. Detected & Configured Environment Versions
+### 3. Core Architectural Requirement: Fully Dynamic Match-Driven Platform
+
+The entire platform is strictly dynamic and match-driven:
+- **Zero Permanent Hardcoding:** No team names, player names, match statistics, scores, formations, events, or analytics may be hardcoded into UI components or backend routines.
+- **Single Source of Truth:** All football metrics originate exclusively from verified StatsBomb Open Data files downloaded and cached on demand.
+- **Centralized Active Match Context (Phase 3 Core Architecture):**
+  - The frontend will manage the active selection via a centralized `MatchContext` provider.
+  - Stored `selectedMatchId: number | null` acts as the primary global identifier across all 6 application views.
+  - When the user selects Match A, all modules display Match A's data.
+  - When the user switches to Match B, all match-dependent states are synchronously invalidated and purged during the transition to guarantee **zero stale data leakage** between matches.
+  - If no match is selected, all downstream analytics sections render clean "Awaiting Match Selection" empty states.
+- **Data Integrity & Metric Authenticity:**
+  - Numeric metrics are computed on the backend using Python analytical engines and verified event logs.
+  - Missing data is distinctly classified (`AVAILABLE`, `NOT_DOWNLOADED`, `NOT_PROVIDED`, `FAILED`) and never coerced to 0.0.
+  - Possession is never derived from simplistic event counts.
+  - Event locations are strictly treated as action coordinates, not continuous player tracking.
+
+---
+
+### 4. Detected & Configured Environment Versions
 
 | Tool / Runtime | Verified Version | Status / Notes |
 | :--- | :--- | :--- |
@@ -48,16 +67,20 @@ The platform is structured into six core modules:
 
 ---
 
-### 4. Official 11-Phase Development Roadmap
+### 5. Official 11-Phase Development Roadmap
 
 - [x] **Phase 0: Preparation and protection** (COMPLETED)
   - Toolchain inspection, original project isolation, backup path verification, Python 3.12 discovery.
 - [x] **Phase 1: Project foundation** (COMPLETED)
   - Git initialization, .gitignore rules, Python 3.12 virtual environment (`backend/venv`), foundational backend packages, modular backend skeleton, `/api/health` endpoint with unit testing, React 19 + TypeScript + Vite + Tailwind CSS v4 frontend, React Router shell with all 6 navigation modules, dark tactical pitch design system, zero mock data policy.
 - [x] **Phase 2: Football data engine** (COMPLETED)
-  - StatsBomb Open Data ingestion client with atomic raw JSON caching under `backend/data/raw/`, full raw event payload preservation (`raw_event` field), normalized Pydantic schemas (competitions, seasons, matches, events, lineups, availability), chronologically sorted event streams, pagination and filtering by period/team/event_type, full test suite (20 offline unit tests + live integration test), and Phase 1 regression verification.
-- [ ] **Phase 3: Match Centre** (NEXT)
-  - Match selector, scoreboard, verified lineups, referee details, and chronological event telemetry feed.
+  - StatsBomb Open Data ingestion client with atomic raw JSON caching under `backend/data/raw/`, full raw event payload preservation (`raw_event` field), normalized Pydantic schemas (competitions, seasons, matches, events, lineups, availability), chronologically sorted event streams, pagination and filtering by period/team/event_type, full test suite (20 offline unit tests + live integration test), Phase 1 regression verification, and dynamic match architecture audit.
+- [ ] **Phase 3: Match Centre & Centralized Active Match Context** (NEXT)
+  - Implementation of frontend `MatchContext` provider and custom hook `useMatch()`.
+  - Competition & Season dropdown cascading selectors.
+  - Match card picker and scoreboard telemetry component.
+  - Verified lineups viewer, referee info, and chronological event telemetry feed.
+  - Synchronous cache invalidation on match switch to prevent stale data.
 - [ ] **Phase 4: Team Analytics**
   - Expected Goals (xG) progression curves, field tilt / territorial control, pressing intensity (PPDA), and pass network topology.
 - [ ] **Phase 5: Tactical Visualizations**
