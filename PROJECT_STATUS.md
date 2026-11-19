@@ -34,8 +34,9 @@ The platform is structured into six core modules:
 | **Backend Python Runtime** | `Python 3.12.0` (64-bit) | Dedicated virtual environment at `backend\venv` |
 | **System Python Base** | `C:\Users\Welcome\AppData\Local\Programs\Python\Python312\python.exe` | Used for virtual environment bootstrapping |
 | **FastAPI Backend Framework** | `0.165.0` | Installed & verified with Uvicorn standard `0.54.0` |
-| **Pydantic Validation Engine** | `2.14.4` (Core `2.50.5`) | Installed & verified |
+| **Pydantic Validation Engine** | `2.14.4` (Core `2.50.5`) | Schemas for competitions, matches, events, and lineups |
 | **Data Processing Core** | `pandas 3.1.1`, `numpy 2.5.5` | Installed & verified |
+| **StatsBomb Data Engine** | Open Data Client | Atomic caching, 100% event payload preservation, availability auditing |
 | **Node.js** | `v24.16.0` | Verified active |
 | **npm** | `11.13.0` | Verified active |
 | **Frontend Framework** | `React 19.3.1`, `TypeScript ~7.0.2` | Clean Vite 8 SPA scaffolded |
@@ -47,124 +48,15 @@ The platform is structured into six core modules:
 
 ---
 
-### 4. Technology Stack
-
-#### Frontend
-- **Framework**: React 19 with TypeScript
-- **Build Tool**: Vite 8
-- **Styling**: Tailwind CSS v4, Lucide React icons
-- **Data Visualization**: Recharts, Custom responsive SVG football pitch components
-- **Routing & Networking**: React Router 7, Axios
-- **Theme**: Deep charcoal/navy surfaces with pitch-green accents
-
-#### Backend
-- **Framework**: Python 3.12 + FastAPI
-- **Data Validation & Schemas**: Pydantic v2
-- **Data Processing**: Pandas, NumPy
-- **Server**: Uvicorn standard
-
-#### Football Data
-- **Data Source**: StatsBomb Open Data (matches, lineups, granular event telemetry)
-- **Local Cache**: Local JSON storage under `backend/data/` to avoid redundant downloads and enable offline development
-
-#### AI & Tactical Intelligence
-- **LLM Runtime**: Local Ollama (`llama2` initially, with optional `mistral`)
-- **Embeddings**: SentenceTransformers (`all-MiniLM-L6-v2`)
-- **Vector Search**: FAISS (`faiss-cpu`)
-- **Domain Knowledge**: FIFA Grassroots Football Coaching Course materials & tactical guidelines
-- **Orchestration**: Direct lightweight Python integration with LangChain where genuinely useful
-
-#### Storage & Metadata
-- **Storage**: Structured local JSON data + SQLite for saved match analyses and prompt history if needed
-
----
-
-### 5. Verified Project Directory Structure
-
-```
-e-RegragAI-V2/
-├── PROJECT_STATUS.md              # Current project blueprint and phase tracker
-├── README.md                      # High-level architecture and quickstart guide
-├── PHASE_0_VERIFICATION.md        # Comprehensive Phase 0 verification document
-├── .gitignore                     # Git ignore rules for venv, node_modules, cache, data
-├── backend/                       # FastAPI application (Python 3.12)
-│   ├── app/
-│   │   ├── __init__.py
-│   │   ├── main.py                # FastAPI entry point, CORS & exception handlers
-│   │   ├── core/
-│   │   │   ├── __init__.py
-│   │   │   └── config.py          # Settings and environment configuration
-│   │   ├── api/
-│   │   │   ├── __init__.py
-│   │   │   ├── health.py          # GET /api/health implementation
-│   │   │   └── router.py          # Main API router aggregating domain endpoints
-│   │   ├── schemas/
-│   │   │   ├── __init__.py
-│   │   │   └── health.py          # Pydantic schemas for health checks
-│   │   ├── services/
-│   │   │   └── __init__.py
-│   │   ├── analytics/
-│   │   │   └── __init__.py
-│   │   ├── ai_engine/
-│   │   │   └── __init__.py
-│   │   └── data_processing/
-│   │       └── __init__.py
-│   ├── data/
-│   │   ├── raw/                   # Raw StatsBomb match and event JSON files (.gitkeep)
-│   │   ├── processed/             # Normalized query-ready index files (.gitkeep)
-│   │   └── documents/             # FIFA coaching PDFs
-│   ├── tests/
-│   │   ├── __init__.py
-│   │   └── test_health.py         # Unit test for health check endpoint
-│   ├── requirements.txt           # Pinned verified dependencies
-│   ├── .env.example               # Backend environment template
-│   └── venv/                      # Dedicated Python 3.12 virtual environment (ignored)
-├── frontend/                      # React 19 + TypeScript + Vite SPA
-│   ├── package.json               # Frontend dependencies & build scripts
-│   ├── tsconfig.json
-│   ├── tsconfig.app.json
-│   ├── tsconfig.node.json
-│   ├── vite.config.ts             # Vite configuration with Tailwind CSS v4 plugin
-│   ├── index.html                 # App HTML template with dark theme
-│   ├── .env                       # Frontend environment configuration (ignored)
-│   ├── .env.example               # Frontend environment template
-│   └── src/
-│       ├── main.tsx               # Client entry point
-│       ├── App.tsx                # React Router setup with 6 modular sections
-│       ├── index.css              # Global styles & Tailwind v4 pitch theme variables
-│       ├── types/
-│       │   └── api.ts             # Health check & navigation data types
-│       ├── services/
-│       │   └── api.ts             # Axios client with GET /api/health probe
-│       ├── components/
-│       │   ├── common/
-│       │   │   ├── Badge.tsx      # Tactical status indicator badge
-│       │   │   ├── Card.tsx       # Reusable dark pitch-accented container
-│       │   │   └── PageHeader.tsx # Standardized section title header
-│       │   └── layout/
-│       │       ├── Header.tsx     # Scoreboard telemetry header with live health probe
-│       │       ├── Sidebar.tsx    # Tactical module navigation bar
-│       │       └── Layout.tsx     # Master application shell
-│       └── pages/
-│           ├── MatchCentrePage.tsx      # Match Centre placeholder
-│           ├── TeamAnalyticsPage.tsx    # Team Analytics placeholder
-│           ├── TacticalVizPage.tsx      # Tactical Visualizations placeholder
-│           ├── PlayerAnalyticsPage.tsx  # Player Analytics placeholder
-│           ├── MinuteAnalysisPage.tsx   # Minute-by-Minute placeholder
-│           └── AIIntelligencePage.tsx   # AI Intelligence placeholder
-```
-
----
-
-### 6. Official 11-Phase Development Roadmap
+### 4. Official 11-Phase Development Roadmap
 
 - [x] **Phase 0: Preparation and protection** (COMPLETED)
   - Toolchain inspection, original project isolation, backup path verification, Python 3.12 discovery.
 - [x] **Phase 1: Project foundation** (COMPLETED)
-  - Git initialization, .gitignore rules, Python 3.12 virtual environment (`backend/venv`), foundational backend packages (`fastapi`, `uvicorn`, `pydantic`, `pandas`, `numpy`, `requests`), modular backend skeleton, `/api/health` endpoint with unit testing, React 19 + TypeScript + Vite + Tailwind CSS v4 frontend, React Router shell with all 6 navigation modules, dark tactical pitch design system, zero mock data policy.
-- [ ] **Phase 2: Football data engine** (NEXT)
-  - StatsBomb Open Data client, local caching service for match metadata, lineups, and events; event coordinate standardization (120x80 yards); data transformation and optimization pipelines.
-- [ ] **Phase 3: Match Centre**
+  - Git initialization, .gitignore rules, Python 3.12 virtual environment (`backend/venv`), foundational backend packages, modular backend skeleton, `/api/health` endpoint with unit testing, React 19 + TypeScript + Vite + Tailwind CSS v4 frontend, React Router shell with all 6 navigation modules, dark tactical pitch design system, zero mock data policy.
+- [x] **Phase 2: Football data engine** (COMPLETED)
+  - StatsBomb Open Data ingestion client with atomic raw JSON caching under `backend/data/raw/`, full raw event payload preservation (`raw_event` field), normalized Pydantic schemas (competitions, seasons, matches, events, lineups, availability), chronologically sorted event streams, pagination and filtering by period/team/event_type, full test suite (20 offline unit tests + live integration test), and Phase 1 regression verification.
+- [ ] **Phase 3: Match Centre** (NEXT)
   - Match selector, scoreboard, verified lineups, referee details, and chronological event telemetry feed.
 - [ ] **Phase 4: Team Analytics**
   - Expected Goals (xG) progression curves, field tilt / territorial control, pressing intensity (PPDA), and pass network topology.

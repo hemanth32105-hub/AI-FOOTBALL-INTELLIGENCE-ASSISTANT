@@ -1,0 +1,154 @@
+# PHASE 2: FOOTBALL DATA ENGINE VERIFICATION REPORT
+
+**Project:** e-RegragAI V2 — AI Football Intelligence Platform  
+**Target Workspace:** `C:\Users\Public\e-RegragAI-V2\`  
+**Reference Legacy Project:** `C:\Users\Public\e-RegragAI\` (Verified untouched & strictly isolated)  
+**Date & Verification Timestamp:** 2026-11-20T02:18:00+05:30  
+**Phase Status:** Phase 2 Complete — Ready for Review & Verification  
+
+---
+
+## 1. Executive Summary & Objective
+
+Phase 2 establishes a resilient, production-ready Football Data Engine built on the official **StatsBomb Open Data** repository. The engine provides ingestion, atomic disk caching, schema validation, normalization, and FastAPI REST endpoints across competitions, seasons, matches, lineups, granular events, and 360 freeze frames.
+
+**Core Architectural Guarantee:**
+The data engine preserves 100% of original StatsBomb event data. The complete, unmodified raw source event dictionary is preserved in `raw_event` for every single event. No fields are discarded, truncated, or reduced to synthetic summaries.
+
+---
+
+## 2. Data Source, License & Attribution
+
+- **Upstream Repository:** [https://github.com/statsbomb/open-data](https://github.com/statsbomb/open-data)
+- **Data Access:** Raw GitHub JSON endpoints over HTTPS
+- **Attribution Notice:**
+  > *"This platform uses public match data provided by StatsBomb under the StatsBomb Open Data Public Licence. If any research, analysis, or insights based on this data are shared or published, data credit must be stated as StatsBomb with the official StatsBomb logo."*
+- **Terms Compliance:**
+  - Zero paid APIs or external commercial dependencies introduced.
+  - Selective retrieval: Only requested resources are fetched.
+  - No indiscriminate bulk repository scraping.
+
+---
+
+## 3. Raw Data Storage & Directory Architecture
+
+Raw data is organized strictly under `backend/data/raw/`:
+
+```text
+backend/data/raw/
+├── competitions.json                  # All available competitions and seasons
+├── matches/
+│   └── {competition_id}_{season_id}.json  # Competition season match schedules
+├── events/
+│   └── {match_id}.json               # Granular event telemetry (3000+ events per match)
+├── lineups/
+│   └── {match_id}.json               # Team starting rosters, substitutes, and positions
+├── three-sixty/
+│   └── {match_id}.json               # Optional 360 contextual spatial freeze frames
+└── status/
+    └── {match_id}_status.json        # Upstream resource availability audit tracking
+```
+
+### Atomic Disk Persistence Policy
+All downloads are written to `<target>.tmp.<pid>` before executing an atomic replacement via `os.replace`. This prevents half-written or corrupted JSON files on disk during process interruptions. Files are validated as parseable JSON before being considered valid.
+
+---
+
+## 4. Normalized Data Structures & Schema Design
+
+The engine maintains a strict separation between raw source data and normalized application models:
+
+1. **Competitions & Seasons (`backend/app/schemas/competitions.py`)**:
+   - `CompetitionOut`: ID, name, country, gender, youth/international flags, list of `available_seasons`.
+   - `SeasonOut`: ID, name, match update timestamps, 360 availability flags.
+
+2. **Matches (`backend/app/schemas/matches.py`)**:
+   - `MatchOut`: ID, date, kickoff time, competition, season, home/away `TeamInfo`, scores, status, week, stage, stadium, referee, `has_360` flag, and source metadata.
+   - `MatchAvailabilityOut`: Resource audit enum (`AVAILABLE`, `NOT_DOWNLOADED`, `NOT_PROVIDED`, `FAILED`) for metadata, events, lineups, and 360 data.
+
+3. **Events (`backend/app/schemas/events.py`)**:
+   - Common fields: `id`, `index`, `period`, `timestamp`, `minute`, `second`, `type`, `team`, `player`, `position`, `location`, `duration`, `under_pressure`, `off_camera`, `out`, `related_events`.
+   - Domain nested blocks: `pass_details`, `shot_details`, `carry_details`, `dribble_details`, `duel_details`, `interception_details`, `ball_recovery_details`, `clearance_details`, `foul_committed_details`, `foul_won_details`, `substitution_details`, `tactics_details`, `goalkeeper_details`.
+   - **`raw_event: Dict[str, Any]`**: Retains the complete original, unmodified event dictionary.
+
+4. **Lineups (`backend/app/schemas/lineups.py`)**:
+   - `TeamLineupOut`: Team ID, name, and list of `PlayerLineupOut`.
+   - `PlayerLineupOut`: ID, name, jersey number, country, positional intervals, and disciplinary cards.
+
+---
+
+## 5. API Endpoints & Request Specifications
+
+All endpoints are mounted under `/api` and configured with CORS for the frontend:
+
+| Endpoint | Method | Query Parameters | Description |
+| :--- | :---: | :--- | :--- |
+| `/api/competitions` | `GET` | `refresh=bool` | List all discovered competitions and seasons |
+| `/api/competitions/{id}/seasons` | `GET` | `refresh=bool` | List seasons for a specific competition |
+| `/api/competitions/{id}/seasons/{id}/matches` | `GET` | `refresh=bool` | List all matches for a competition + season |
+| `/api/matches/{id}` | `GET` | `refresh=bool` | Detailed match metadata |
+| `/api/matches/{id}/events` | `GET` | `period=int`, `team=str`, `event_type=str`, `limit=int`, `offset=int`, `refresh=bool` | Filtered, paginated, chronologically sorted events |
+| `/api/matches/{id}/lineups` | `GET` | `refresh=bool` | Squad lineups and player positions |
+| `/api/matches/{id}/360` | `GET` | `refresh=bool` | 360 freeze frames (404 if not provided) |
+| `/api/matches/{id}/availability` | `GET` | None | Real-time audit status across all resources |
+
+---
+
+## 6. Verification & Automated Test Results
+
+### 6.1 Offline Unit Test Suite (20 / 20 PASSED)
+Executed via: `python -m unittest backend/tests/test_data_engine.py`
+
+| # | Test Requirement | Result | Verification Detail |
+| :-: | :--- | :---: | :--- |
+| 1 | Competition JSON parsing | **PASS** | Successfully parsed 2 test competitions with seasons |
+| 2 | Season and match metadata parsing | **PASS** | Verified season IDs (106, 3) and home/away team fields |
+| 3 | Match identification | **PASS** | Match 999001 correctly located by ID |
+| 4 | Event normalization | **PASS** | Common event fields mapped accurately |
+| 5 | Preservation of complete raw payload | **PASS** | `raw_event` preserves original dictionary intact |
+| 6 | Preservation of nested pass info | **PASS** | Recipient, length, body part, angle preserved |
+| 7 | Preservation of nested shot info | **PASS** | xG value (0.384), outcome ('Goal'), body part preserved |
+| 8 | Handling of missing optional fields | **PASS** | Events without player/location/pass parse cleanly |
+| 9 | Correct chronological event ordering | **PASS** | Verified sort by `(period, index)` |
+| 10 | Event filtering by period | **PASS** | Period 1 and Period 2 correctly isolated |
+| 11 | Event filtering by team | **PASS** | Filtered by team name ('Morocco') and ID ('783') |
+| 12 | Event filtering by event type | **PASS** | Filtered by event type ('Shot') |
+| 13 | Pagination | **PASS** | Verified limit and offset chunking |
+| 14 | Cache retrieval | **PASS** | Subsequent calls hit disk cache; 0 network calls |
+| 15 | Cache refresh | **PASS** | `refresh=True` forces fresh fetch |
+| 16 | Corrupted JSON handling | **PASS** | Detected corrupt cache file; safely re-fetched |
+| 17 | Missing optional 360 resources | **PASS** | Handled missing 360 as `NOT_PROVIDED` rather than crash |
+| 18 | Invalid match ID handling | **PASS** | Non-existent match raises clean 404 |
+| 19 | API response validation | **PASS** | ASGI endpoint `/api/competitions` returns valid HTTP 200 |
+| 20 | Phase 1 health endpoint regression | **PASS** | `/api/health` returns HTTP 200 `healthy` |
+
+### 6.2 Controlled Live StatsBomb Integration Test (PASSED)
+Executed via: `python -m unittest backend/tests/test_live_statsbomb.py`
+
+- **Live Competitions Count:** 24 distinct competitions discovered.
+- **World Cup Verified:** 8 historical World Cup seasons discovered.
+- **Match 3857276 (Canada vs Morocco, World Cup 2022):**
+  - Lineups retrieved: `['Morocco', 'Canada']`.
+  - Total granular events: **3,388 events**.
+  - Complete raw event dictionaries verified: 100% preserved.
+  - 360 frames verified: **2,873 freeze frames** present.
+
+### 6.3 Phase 1 Health Regression Test (PASSED)
+Executed via: `python backend/tests/test_health.py`
+- HTTP status: `200 OK`
+- App: `AI Football Intelligence API`
+- Version: `2.0.0`
+- Python runtime: `3.12.0`
+
+---
+
+## 7. Known Limitations of StatsBomb Open Data
+
+1. **Varying Match Coverage:** Not every competition in StatsBomb Open Data includes full historical coverage. Some leagues only include select seasons or specific high-profile games.
+2. **360 Freeze Frame Selectivity:** 360 data is available only for select tournaments (e.g., Euro 2020, World Cup 2022). Older seasons do not provide 360 frames. The engine flags these matches as `NOT_PROVIDED`.
+3. **Event Locations vs. Optical Player Tracking:** Event locations represent the coordinates of the ball action (e.g. where a pass originated or ended). They do not represent full 22-player optical tracking traces.
+4. **Calculated Metrics Methodology:** Advanced metrics like Expected Goals (xG), Possession percentage, and Field Tilt must be derived according to verified mathematical formulas. xG should only be referenced where provided by the source or computed via validated analytical models in Phase 4.
+
+---
+
+*(Phase 2 is fully implemented, verified, and ready for review. Next Phase: Phase 3 — Match Centre.)*

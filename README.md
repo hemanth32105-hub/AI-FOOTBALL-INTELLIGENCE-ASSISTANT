@@ -6,15 +6,23 @@ A high-performance, modular AI Football Intelligence Platform built from scratch
 
 ## 1. Core Architecture
 
-- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, Lucide React, Recharts, Custom responsive SVG football pitch components.
-- **Backend**: Python 3.12, FastAPI, Pydantic v2, Pandas, NumPy, Uvicorn.
-- **Football Data**: StatsBomb Open Data (matches, lineups, coordinates, granular event telemetry).
+- **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide React, Recharts, Custom responsive SVG football pitch components.
+- **Backend**: Python 3.12, FastAPI, Pydantic v2, Pandas, NumPy, Uvicorn standard.
+- **Football Data Engine**: StatsBomb Open Data ingestion client with atomic raw JSON caching, schema validation, and full payload preservation.
 - **AI & RAG Engine**: Local offline inference via Ollama (`llama2:latest` / `mistral:latest`), SentenceTransformers embeddings, and FAISS vector search across FIFA coaching guidelines.
 - **Storage**: Local structured JSON match cache with SQLite for metadata.
 
 ---
 
-## 2. Platform Navigation Modules
+## 2. Data Attribution & Licence Notice
+
+This application uses public football data provided by **StatsBomb** under the **StatsBomb Open Data Public Licence**.
+
+> *"Data source: StatsBomb (https://github.com/statsbomb/open-data)."*
+
+---
+
+## 3. Platform Navigation Modules
 
 1. **Match Centre** (`/match-centre`): Match selector, scoreboards, team lineups, referee details, and chronological event feed.
 2. **Team Analytics** (`/team-analytics`): Cumulative xG progression timeline, rolling possession flow, territorial tilt, and passing networks.
@@ -25,23 +33,23 @@ A high-performance, modular AI Football Intelligence Platform built from scratch
 
 ---
 
-## 3. Project Roadmap (11 Phases)
+## 4. Project Roadmap (11 Phases)
 
-- **Phase 0: Preparation and protection** (Completed)
-- **Phase 1: Project foundation** (Completed)
-- **Phase 2: Football data engine** (Next)
-- **Phase 3: Match Centre**
-- **Phase 4: Team Analytics**
-- **Phase 5: Tactical Visualizations**
-- **Phase 6: Player Analytics**
-- **Phase 7: Minute-by-Minute Analysis**
-- **Phase 8: AI Football Intelligence**
-- **Phase 9: Professional Match Reports**
-- **Phase 10: Final integration and testing**
+- [x] **Phase 0: Preparation and protection** (Completed)
+- [x] **Phase 1: Project foundation** (Completed)
+- [x] **Phase 2: Football data engine** (Completed)
+- [ ] **Phase 3: Match Centre** (Next)
+- [ ] **Phase 4: Team Analytics**
+- [ ] **Phase 5: Tactical Visualizations**
+- [ ] **Phase 6: Player Analytics**
+- [ ] **Phase 7: Minute-by-Minute Analysis**
+- [ ] **Phase 8: AI Football Intelligence**
+- [ ] **Phase 9: Professional Match Reports**
+- [ ] **Phase 10: Final integration and testing**
 
 ---
 
-## 4. Quickstart Guide
+## 5. Quickstart Guide
 
 ### Backend Setup (Python 3.12)
 ```powershell
@@ -53,6 +61,18 @@ python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 API Health Check: `http://localhost:8000/api/health`  
 Interactive API Docs: `http://localhost:8000/docs`
 
+### Running Backend Tests
+```powershell
+# Run comprehensive offline test suite (20 tests)
+python -m unittest backend/tests/test_data_engine.py
+
+# Run live StatsBomb integration test
+python -m unittest backend/tests/test_live_statsbomb.py
+
+# Run health endpoint regression test
+python backend/tests/test_health.py
+```
+
 ### Frontend Setup (Vite + React)
 ```powershell
 cd frontend
@@ -63,8 +83,22 @@ Local Web Dashboard: `http://localhost:5173`
 
 ---
 
-## 5. Strict Safety & Isolation Rules
+## 6. Football Data Engine Endpoints (Phase 2)
+
+- `GET /api/competitions`: All discovered competitions & seasons
+- `GET /api/competitions/{competition_id}/seasons`: Seasons for competition
+- `GET /api/competitions/{competition_id}/seasons/{season_id}/matches`: Matches for season
+- `GET /api/matches/{match_id}`: Match metadata, teams, scores, referee
+- `GET /api/matches/{match_id}/events`: Chronologically sorted events with pagination (`?limit=100&offset=0`) and filters (`?period=1&team=Morocco&event_type=Pass`)
+- `GET /api/matches/{match_id}/lineups`: Full team lineups, squad numbers, and positions
+- `GET /api/matches/{match_id}/360`: 360 freeze frames when provided (404 if absent)
+- `GET /api/matches/{match_id}/availability`: Availability audit summary
+- Add `?refresh=true` to any data endpoint to bypass local disk cache.
+
+---
+
+## 7. Strict Safety & Isolation Rules
 
 - The original legacy project (`C:\Users\Public\e-RegragAI\`) is strictly read-only and isolated.
 - Zero mock or fabricated match statistics: all metrics are computed from verified StatsBomb events.
-- Zero paid API dependencies: Ollama runs 100% locally on localhost:11434.
+- Zero paid API dependencies: local Ollama inference on `localhost:11434`.
