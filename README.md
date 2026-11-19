@@ -16,9 +16,13 @@ A high-performance, modular AI Football Intelligence Platform built from scratch
 
 ## 2. Data Attribution & Licence Notice
 
-This application uses public football data provided by **StatsBomb** under the **StatsBomb Open Data Public Licence**.
+This application interfaces with public football data provided by **StatsBomb Services Ltd** via their official GitHub repository ([https://github.com/statsbomb/open-data](https://github.com/statsbomb/open-data)).
 
-> *"Data source: StatsBomb (https://github.com/statsbomb/open-data)."*
+### Terms of the StatsBomb Public Data User Agreement:
+- **Intended Purpose:** The data is provided as a research tool to encourage and facilitate research and analytical understanding of football.
+- **Attribution Requirement:** Any publication, sharing, or distribution of research, analysis, or insights based on this data must state the data source as **StatsBomb** and display the official **StatsBomb brand logo** (available in the StatsBomb Media Pack).
+- **Redistribution & Commercial Restrictions:** The agreement strictly prohibits users from editing, distorting, distributing, reproducing, selling, or providing the raw data to any third party, or commercially exploiting the data or analysis derived from it.
+- **Licence Separation:** The software source code of this application (which is proprietary/MIT) is strictly separate from the proprietary rights and User Agreement governing StatsBomb's match data. The raw dataset is never packaged, committed to version control, or redistributed with this repository.
 
 ---
 
@@ -26,7 +30,7 @@ This application uses public football data provided by **StatsBomb** under the *
 
 1. **Match Centre** (`/match-centre`): Match selector, scoreboards, team lineups, referee details, and chronological event feed.
 2. **Team Analytics** (`/team-analytics`): Cumulative xG progression timeline, rolling possession flow, territorial tilt, and passing networks.
-3. **Tactical Visualizations** (`/tactical-viz`): Custom SVG pitch visualizer (120x80 yards), tactical formations, progressive pass vectors, and defensive density heatmaps.
+3. **Tactical Visualizations** (`/tactical-viz`): Custom SVG pitch visualizer (StatsBomb standardized 120 x 80 coordinate system), tactical formations, progressive pass vectors, and defensive density heatmaps.
 4. **Player Analytics** (`/player-analytics`): Player profile index, multi-attribute radar charts, shot maps with xG scaling, and spatial corridor touch heatmaps.
 5. **Minute-by-Minute Analysis** (`/minute-analysis`): Granular 60s event chunking, dynamic match momentum waves, and substitution impact analysis.
 6. **AI Football Intelligence** (`/ai-intelligence`): Conversational tactical assistant, FIFA coaching curriculum retrieval, and automated post-match tactical critique reports.

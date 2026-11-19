@@ -42,7 +42,8 @@ The entire platform is strictly dynamic and match-driven:
   - Numeric metrics are computed on the backend using Python analytical engines and verified event logs.
   - Missing data is distinctly classified (`AVAILABLE`, `NOT_DOWNLOADED`, `NOT_PROVIDED`, `FAILED`) and never coerced to 0.0.
   - Possession is never derived from simplistic event counts.
-  - Event locations are strictly treated as action coordinates, not continuous player tracking.
+  - Event locations are strictly treated as action coordinates on the standardized StatsBomb [0, 120] x [0, 80] reference grid, not continuous physical player tracking traces or stadium yard measurements.
+  - **StatsBomb Data Licence:** Governed by the official *StatsBomb Public Data User Agreement* (research/educational use only, non-commercial, mandatory StatsBomb brand logo attribution on publication of analysis, raw dataset redistribution prohibited). Software source code licence is kept strictly separate from data rights.
 
 ---
 

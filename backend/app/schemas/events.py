@@ -16,7 +16,7 @@ class EventOut(BaseModel):
     play_pattern: Optional[Dict[str, Any]] = Field(None, description="Play pattern, e.g., 'Regular Play', 'From Corner'")
     player: Optional[Dict[str, Any]] = Field(None, description="Acting player object containing 'id' and 'name'")
     position: Optional[Dict[str, Any]] = Field(None, description="Position object where the player was operating")
-    location: Optional[List[float]] = Field(None, description="Field coordinates [x, y] in yards (0-120 x 0-80)")
+    location: Optional[List[float]] = Field(None, description="Pitch location coordinates [x, y] on the standardized StatsBomb [0, 120] x [0, 80] reference grid")
     duration: Optional[float] = Field(None, description="Event action duration in seconds")
     under_pressure: Optional[bool] = Field(None, description="Flag indicating if the player was pressured by opponent")
     off_camera: Optional[bool] = Field(None, description="Flag indicating if event occurred out of broadcast view")

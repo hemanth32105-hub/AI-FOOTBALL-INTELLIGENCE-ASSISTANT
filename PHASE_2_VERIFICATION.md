@@ -17,15 +17,20 @@ The data engine preserves 100% of original StatsBomb event data. The complete, u
 
 ---
 
-## 2. Data Source, License & Attribution
+## 2. Data Source, Agreement & Licensing (StatsBomb Public Data User Agreement)
 
 - **Upstream Repository:** [https://github.com/statsbomb/open-data](https://github.com/statsbomb/open-data)
-- **Data Access:** Raw GitHub JSON endpoints over HTTPS
-- **Attribution Notice:**
-  > *"This platform uses public match data provided by StatsBomb under the StatsBomb Open Data Public Licence. If any research, analysis, or insights based on this data are shared or published, data credit must be stated as StatsBomb with the official StatsBomb logo."*
+- **Governing Legal Agreement:** **StatsBomb Public Data User Agreement** (formally documented in `LICENSE.pdf` of the upstream repository).
+- **Exact Licensing Terms & Legal Scope:**
+  - **Not Public Domain / Not CC-BY:** The underlying data is proprietary to StatsBomb Services Ltd and is **not** public domain, Creative Commons, or unrestricted open source.
+  - **Permitted Use:** Granted solely as a research and educational tool for football analytics.
+  - **Commercial Prohibition:** Commercial exploitation of the data or any derived analysis is strictly prohibited under Clause 1.2.2.
+  - **Redistribution Prohibition:** Users may not edit, distort, distribute, reproduce, sell, or in any way provide the raw data to any external third party under Clause 1.2.1. Consequently, this repository **never packages or redistributes the raw dataset**; raw files are fetched dynamically and cached locally under `.gitignore`.
+  - **Mandatory Brand Attribution:** Under Clause 1.4, any publication, sharing, or distribution of analysis formed from the data must accredit the source as **StatsBomb** and display the official **StatsBomb brand logo** (available in the StatsBomb Media Pack).
+  - **Licence Separation:** The software source code developed for this platform is strictly separate from the proprietary rights and usage agreement governing the StatsBomb football dataset.
 - **Terms Compliance:**
   - Zero paid APIs or external commercial dependencies introduced.
-  - Selective retrieval: Only requested resources are fetched.
+  - Selective lazy retrieval: Only requested resources are fetched.
   - No indiscriminate bulk repository scraping.
 
 ---
@@ -146,7 +151,7 @@ Executed via: `python backend/tests/test_health.py`
 
 1. **Varying Match Coverage:** Not every competition in StatsBomb Open Data includes full historical coverage. Some leagues only include select seasons or specific high-profile games.
 2. **360 Freeze Frame Selectivity:** 360 data is available only for select tournaments (e.g., Euro 2020, World Cup 2022). Older seasons do not provide 360 frames. The engine flags these matches as `NOT_PROVIDED`.
-3. **Event Locations vs. Optical Player Tracking:** Event locations represent the coordinates of the ball action (e.g. where a pass originated or ended). They do not represent full 22-player optical tracking traces.
+3. **Event Locations vs. Optical Player Tracking & Physical Pitch Dimensions:** Event locations represent ball action coordinates on the standardized StatsBomb [0, 120] along X and [0, 80] along Y reference system. They do **not** represent physical stadium yard measurements (which vary per venue) and do **not** represent continuous 22-player optical tracking traces. Future pitch rendering transformations in Phase 5 map this [0, 120] x [0, 80] reference grid directly to SVG viewport units.
 4. **Calculated Metrics Methodology:** Advanced metrics like Expected Goals (xG), Possession percentage, and Field Tilt must be derived according to verified mathematical formulas. xG should only be referenced where provided by the source or computed via validated analytical models in Phase 4.
 
 ---

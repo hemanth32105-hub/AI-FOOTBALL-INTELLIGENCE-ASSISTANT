@@ -17,7 +17,7 @@ export const TacticalVizPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card pitchAccent title="Custom SVG Pitch" subtitle="Exact Coordinate Engine">
           <p className="text-xs text-slate-400">
-            Standardized 120 x 80 yard StatsBomb coordinate mapping with support for horizontal/vertical orientations, 18 spatial zones, and half-spaces.
+            Standardized 120 x 80 StatsBomb coordinate mapping with support for horizontal/vertical orientations, 18 spatial zones, and half-spaces.
           </p>
           <div className="mt-4">
             <Badge variant="green" size="sm">120x80 Normalized</Badge>
@@ -26,7 +26,7 @@ export const TacticalVizPage: React.FC = () => {
 
         <Card title="Pass Clusters & Carries" subtitle="Vector Plotting">
           <p className="text-xs text-slate-400">
-            Progressive passes into penalty box, progressive carries (&gt;10 yards forward), and directional arrow rendering.
+            Progressive passes into penalty box, progressive carries (&gt;10 coordinate units forward), and directional arrow rendering.
           </p>
           <div className="mt-4">
             <Badge variant="blue" size="sm">Vector Visualizer</Badge>
