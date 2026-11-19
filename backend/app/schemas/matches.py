@@ -48,3 +48,32 @@ class MatchAvailabilityOut(BaseModel):
     three_sixty: ResourceStatus = Field(..., description="Status of 360 frames")
     retrieved_at: Optional[str] = Field(None, description="Timestamp of most recent cache retrieval")
     notes: Optional[str] = Field(None, description="Availability diagnostics")
+
+
+class TeamMatchStats(BaseModel):
+    team_id: int = Field(..., description="StatsBomb Team ID")
+    team_name: str = Field(..., description="Full team name")
+    score: Optional[int] = Field(None, description="Goals scored")
+    shots: int = Field(0, description="Total shots taken")
+    shots_on_target: int = Field(0, description="Shots on target (Goal, Saved, Saved to Post)")
+    xg: Optional[float] = Field(None, description="Accumulated StatsBomb Expected Goals (xG)")
+    passes: int = Field(0, description="Total attempted passes")
+    passes_completed: int = Field(0, description="Successful completed passes")
+    pass_completion_rate: Optional[float] = Field(None, description="Pass completion percentage (0-100)")
+    yellow_cards: int = Field(0, description="Yellow cards received")
+    red_cards: int = Field(0, description="Direct red cards or second yellow cards received")
+    substitutions: int = Field(0, description="Substitutions made")
+    fouls_committed: int = Field(0, description="Fouls committed")
+    corners: int = Field(0, description="Corner kicks taken")
+    formation: Optional[str] = Field(None, description="Starting formation (e.g. '4-3-3')")
+    possession_pct: Optional[float] = Field(None, description="Possession percentage if reliably calculated, else None")
+
+
+class MatchStatisticsOut(BaseModel):
+    match_id: int = Field(..., description="Unique StatsBomb Match ID")
+    home_team: TeamMatchStats = Field(..., description="Home team statistics")
+    away_team: TeamMatchStats = Field(..., description="Away team statistics")
+    has_xg: bool = Field(False, description="Whether shot xG values were present in the source event data")
+    possession_available: bool = Field(False, description="Whether possession could be reliably calculated")
+    notes: Optional[str] = Field(None, description="Notes on penalties, shootout or methodology")
+

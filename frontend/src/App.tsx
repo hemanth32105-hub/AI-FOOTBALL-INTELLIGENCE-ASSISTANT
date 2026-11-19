@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { MatchProvider } from './context/MatchContext';
 import { Layout } from './components/layout/Layout';
 import { MatchCentrePage } from './pages/MatchCentrePage';
 import { TeamAnalyticsPage } from './pages/TeamAnalyticsPage';
@@ -10,18 +11,20 @@ import { AIIntelligencePage } from './pages/AIIntelligencePage';
 export function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="/" element={<Navigate to="/match-centre" replace />} />
-          <Route path="/match-centre" element={<MatchCentrePage />} />
-          <Route path="/team-analytics" element={<TeamAnalyticsPage />} />
-          <Route path="/tactical-viz" element={<TacticalVizPage />} />
-          <Route path="/player-analytics" element={<PlayerAnalyticsPage />} />
-          <Route path="/minute-analysis" element={<MinuteAnalysisPage />} />
-          <Route path="/ai-intelligence" element={<AIIntelligencePage />} />
-          <Route path="*" element={<Navigate to="/match-centre" replace />} />
-        </Route>
-      </Routes>
+      <MatchProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/" element={<Navigate to="/match-centre" replace />} />
+            <Route path="/match-centre" element={<MatchCentrePage />} />
+            <Route path="/team-analytics" element={<TeamAnalyticsPage />} />
+            <Route path="/tactical-viz" element={<TacticalVizPage />} />
+            <Route path="/player-analytics" element={<PlayerAnalyticsPage />} />
+            <Route path="/minute-analysis" element={<MinuteAnalysisPage />} />
+            <Route path="/ai-intelligence" element={<AIIntelligencePage />} />
+            <Route path="*" element={<Navigate to="/match-centre" replace />} />
+          </Route>
+        </Routes>
+      </MatchProvider>
     </BrowserRouter>
   );
 }

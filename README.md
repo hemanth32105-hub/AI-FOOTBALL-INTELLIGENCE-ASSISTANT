@@ -9,8 +9,9 @@ A high-performance, modular AI Football Intelligence Platform built from scratch
 - **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide React, Recharts, Custom responsive SVG football pitch components.
 - **Backend**: Python 3.12, FastAPI, Pydantic v2, Pandas, NumPy, Uvicorn standard.
 - **Football Data Engine**: StatsBomb Open Data ingestion client with atomic raw JSON caching, schema validation, and full payload preservation.
+- **Match Centre & Context**: Centralized active match context (`MatchContext` / `useMatch`) driving all downstream analytics views with zero stale data leakage.
 - **AI & RAG Engine**: Local offline inference via Ollama (`llama2:latest` / `mistral:latest`), SentenceTransformers embeddings, and FAISS vector search across FIFA coaching guidelines.
-- **Storage**: Local structured JSON match cache with SQLite for metadata.
+- **Storage**: Local structured JSON match cache with atomic file writes.
 
 ---
 
@@ -28,7 +29,7 @@ This application interfaces with public football data provided by **StatsBomb Se
 
 ## 3. Platform Navigation Modules
 
-1. **Match Centre** (`/match-centre`): Match selector, scoreboards, team lineups, referee details, and chronological event feed.
+1. **Match Centre** (`/match-centre`): Cascading competition/season/match selectors, scoreboard, match statistics (xG, passes, shots, cards, fouls, corners), team lineups (Starting XI, substitutes, positions), referee and stadium details, chronological key event timeline, and data availability audit.
 2. **Team Analytics** (`/team-analytics`): Cumulative xG progression timeline, rolling possession flow, territorial tilt, and passing networks.
 3. **Tactical Visualizations** (`/tactical-viz`): Custom SVG pitch visualizer (StatsBomb standardized 120 x 80 coordinate system), tactical formations, progressive pass vectors, and defensive density heatmaps.
 4. **Player Analytics** (`/player-analytics`): Player profile index, multi-attribute radar charts, shot maps with xG scaling, and spatial corridor touch heatmaps.
@@ -42,8 +43,8 @@ This application interfaces with public football data provided by **StatsBomb Se
 - [x] **Phase 0: Preparation and protection** (Completed)
 - [x] **Phase 1: Project foundation** (Completed)
 - [x] **Phase 2: Football data engine** (Completed)
-- [ ] **Phase 3: Match Centre** (Next)
-- [ ] **Phase 4: Team Analytics**
+- [x] **Phase 3: Match Centre & Centralized Context** (Completed)
+- [ ] **Phase 4: Team Analytics** (Next)
 - [ ] **Phase 5: Tactical Visualizations**
 - [ ] **Phase 6: Player Analytics**
 - [ ] **Phase 7: Minute-by-Minute Analysis**
@@ -67,32 +68,32 @@ Interactive API Docs: `http://localhost:8000/docs`
 
 ### Running Backend Tests
 ```powershell
-# Run comprehensive offline test suite (20 tests)
-python -m unittest backend/tests/test_data_engine.py
-
-# Run live StatsBomb integration test
-python -m unittest backend/tests/test_live_statsbomb.py
+# Run comprehensive test suite (29 tests: data engine, match statistics, live StatsBomb)
+python -m unittest discover -s backend/tests
 
 # Run health endpoint regression test
-python backend/tests/test_health.py
+python -m backend.tests.test_health
 ```
 
 ### Frontend Setup (Vite + React)
 ```powershell
 cd frontend
 npm install
-npm run dev
+npm test          # Runs Critical MatchContext State Machine Integration Test
+npm run build     # Production TypeScript & Vite build
+npm run dev       # Start development server
 ```
 Local Web Dashboard: `http://localhost:5173`
 
 ---
 
-## 6. Football Data Engine Endpoints (Phase 2)
+## 6. Endpoints Overview
 
 - `GET /api/competitions`: All discovered competitions & seasons
 - `GET /api/competitions/{competition_id}/seasons`: Seasons for competition
 - `GET /api/competitions/{competition_id}/seasons/{season_id}/matches`: Matches for season
 - `GET /api/matches/{match_id}`: Match metadata, teams, scores, referee
+- `GET /api/matches/{match_id}/statistics`: Verified match-level statistics (shots, on target, xG, pass completion, cards, corners, fouls, formations)
 - `GET /api/matches/{match_id}/events`: Chronologically sorted events with pagination (`?limit=100&offset=0`) and filters (`?period=1&team=Morocco&event_type=Pass`)
 - `GET /api/matches/{match_id}/lineups`: Full team lineups, squad numbers, and positions
 - `GET /api/matches/{match_id}/360`: 360 freeze frames when provided (404 if absent)

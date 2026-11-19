@@ -2,11 +2,12 @@ import logging
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query, status
 
-from backend.app.schemas.matches import MatchOut, MatchAvailabilityOut
+from backend.app.schemas.matches import MatchOut, MatchAvailabilityOut, MatchStatisticsOut
 from backend.app.schemas.events import EventListResponse
 from backend.app.schemas.lineups import TeamLineupOut
 from backend.app.services.match_service import match_service
 from backend.app.services.event_service import event_service
+from backend.app.services.match_statistics_service import match_statistics_service
 from backend.app.services.statsbomb_client import (
     StatsBombResourceNotFoundError,
     StatsBombConnectionError,
@@ -45,6 +46,37 @@ async def get_match_details(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve match details.",
+        ) from exc
+
+
+@router.get(
+    "/{match_id}/statistics",
+    response_model=MatchStatisticsOut,
+    status_code=status.HTTP_200_OK,
+    summary="Get Match Statistics",
+    description="Returns verified match-level statistics (shots, shots on target, xG, pass completion, cards, corners, fouls) derived from event data.",
+)
+async def get_match_statistics(
+    match_id: int,
+    refresh: bool = Query(False, description="Bypass cache and refresh from upstream"),
+) -> MatchStatisticsOut:
+    try:
+        return match_statistics_service.calculate_statistics(match_id, refresh=refresh)
+    except StatsBombResourceNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Events or match ID {match_id} were not found in available open data.",
+        ) from exc
+    except StatsBombConnectionError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"StatsBomb Open Data source is temporarily unreachable: {str(exc)}",
+        ) from exc
+    except Exception as exc:
+        logger.error(f"Error calculating statistics for match {match_id}: {exc}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to calculate match statistics.",
         ) from exc
 
 
