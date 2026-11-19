@@ -1,0 +1,78 @@
+# ==========================================
+# AI Football Intelligence Platform V2 - Git Ignore
+# ==========================================
+
+# Python Virtual Environments
+venv/
+env/
+.venv/
+*/venv/
+*/env/
+*/.venv/
+
+# Python Bytecode & Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node & Frontend
+node_modules/
+*/node_modules/
+dist/
+*/dist/
+build/
+*/build/
+.next/
+out/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+
+# Environment & Secrets (Keep .env.example tracked)
+.env
+.env.*
+!.env.example
+*.local
+
+# Match Data & Local Cache
+backend/data/raw/*
+!backend/data/raw/.gitkeep
+backend/data/processed/*
+!backend/data/processed/.gitkeep
+backend/data/cache/*
+!backend/data/cache/.gitkeep
+*.json.gz
+
+# FAISS Vector Index & Embeddings Cache
+*.faiss
+*.index
+*.pkl
+vector_store/
+faiss_index/
+
+# Generated Match Reports & Temporary Files
+reports/
+generated_reports/
+*.pdf
+!backend/data/documents/gfcc-part-2.pdf
+temp/
+tmp/
+
+# Logs
+*.log
+logs/
+
+# Operating System & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.suo
+*.user
+*.code-workspace
