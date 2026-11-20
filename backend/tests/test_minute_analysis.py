@@ -491,6 +491,144 @@ class TestMinuteAnalysisService(unittest.TestCase):
         finally:
             loop.close()
 
+    # -------------------------------------------------------------------------
+    # 26. Focused match-clock boundary and off-by-one verification
+    # -------------------------------------------------------------------------
+    def test_26_boundary_off_by_one_verification(self):
+        """
+        Exhaustive verification of clock boundaries at second 0, second 1, second 59:
+        - Final regulation minute vs first stoppage minute across all periods.
+        - Verifies that raw 45 in Period 1 (ts >= 45:00.000) maps to 45+1'.
+        - Verifies that raw 45 in Period 2 (ts 00:00.000..00:59.999) maps to 45'.
+        - Verifies that raw 90 in Period 2 (ts >= 45:00.000) maps to 90+1'.
+        - Verifies that raw 90 in Period 3 (ts 00:00.000..00:59.999) maps to 90'.
+        - Verifies that raw 105 in Period 3 (ts >= 15:00.000) maps to 105+1'.
+        - Verifies that raw 105 in Period 4 (ts 00:00.000..00:59.999) maps to 105'.
+        - Verifies that raw 120 in Period 4 (ts >= 15:00.000) maps to 120+1'.
+        - Verifies that raw 120 in Period 5 (Shootout) maps to PEN.
+        """
+        # Period 1: Final regulation minute (44:00..44:59)
+        c_p1_44_s0 = minute_analysis_service.normalize_clock(1, 44, 0)
+        self.assertEqual(c_p1_44_s0.display_time, "44'")
+        self.assertFalse(c_p1_44_s0.is_stoppage)
+
+        c_p1_44_s1 = minute_analysis_service.normalize_clock(1, 44, 1)
+        self.assertEqual(c_p1_44_s1.display_time, "44'")
+        self.assertFalse(c_p1_44_s1.is_stoppage)
+
+        c_p1_44_s59 = minute_analysis_service.normalize_clock(1, 44, 59)
+        self.assertEqual(c_p1_44_s59.display_time, "44'")
+        self.assertFalse(c_p1_44_s59.is_stoppage)
+
+        # Period 1: First stoppage minute (45:00..45:59) -> 45+1'
+        c_p1_45_s0 = minute_analysis_service.normalize_clock(1, 45, 0)
+        self.assertEqual(c_p1_45_s0.display_time, "45+1'")
+        self.assertTrue(c_p1_45_s0.is_stoppage)
+        self.assertEqual(c_p1_45_s0.stoppage_minute, 1)
+
+        c_p1_45_s1 = minute_analysis_service.normalize_clock(1, 45, 1)
+        self.assertEqual(c_p1_45_s1.display_time, "45+1'")
+        self.assertTrue(c_p1_45_s1.is_stoppage)
+        self.assertEqual(c_p1_45_s1.stoppage_minute, 1)
+
+        # Period 1: Later stoppage minutes -> 45+2' .. 45+8'
+        c_p1_46_s0 = minute_analysis_service.normalize_clock(1, 46, 0)
+        self.assertEqual(c_p1_46_s0.display_time, "45+2'")
+        self.assertEqual(c_p1_46_s0.stoppage_minute, 2)
+
+        c_p1_52_s34 = minute_analysis_service.normalize_clock(1, 52, 34)
+        self.assertEqual(c_p1_52_s34.display_time, "45+8'")
+        self.assertEqual(c_p1_52_s34.stoppage_minute, 8)
+
+        # Period 2: Second-half kickoff / start (00:00..00:59) -> 45'
+        c_p2_45_s0 = minute_analysis_service.normalize_clock(2, 45, 0)
+        self.assertEqual(c_p2_45_s0.display_time, "45'")
+        self.assertFalse(c_p2_45_s0.is_stoppage)
+
+        c_p2_45_s1 = minute_analysis_service.normalize_clock(2, 45, 1)
+        self.assertEqual(c_p2_45_s1.display_time, "45'")
+        self.assertFalse(c_p2_45_s1.is_stoppage)
+
+        # Period 2: Final regulation minute (89:00..89:59) -> 89'
+        c_p2_89_s0 = minute_analysis_service.normalize_clock(2, 89, 0)
+        self.assertEqual(c_p2_89_s0.display_time, "89'")
+        self.assertFalse(c_p2_89_s0.is_stoppage)
+
+        c_p2_89_s59 = minute_analysis_service.normalize_clock(2, 89, 59)
+        self.assertEqual(c_p2_89_s59.display_time, "89'")
+        self.assertFalse(c_p2_89_s59.is_stoppage)
+
+        # Period 2: First stoppage minute (90:00..90:59) -> 90+1'
+        c_p2_90_s0 = minute_analysis_service.normalize_clock(2, 90, 0)
+        self.assertEqual(c_p2_90_s0.display_time, "90+1'")
+        self.assertTrue(c_p2_90_s0.is_stoppage)
+        self.assertEqual(c_p2_90_s0.stoppage_minute, 1)
+
+        c_p2_90_s1 = minute_analysis_service.normalize_clock(2, 90, 1)
+        self.assertEqual(c_p2_90_s1.display_time, "90+1'")
+        self.assertTrue(c_p2_90_s1.is_stoppage)
+        self.assertEqual(c_p2_90_s1.stoppage_minute, 1)
+
+        # Period 2: Later stoppage minutes -> 90+2' .. 90+9'
+        c_p2_91_s2 = minute_analysis_service.normalize_clock(2, 91, 2)
+        self.assertEqual(c_p2_91_s2.display_time, "90+2'")
+        self.assertEqual(c_p2_91_s2.stoppage_minute, 2)
+
+        c_p2_98_s37 = minute_analysis_service.normalize_clock(2, 98, 37)
+        self.assertEqual(c_p2_98_s37.display_time, "90+9'")
+        self.assertEqual(c_p2_98_s37.stoppage_minute, 9)
+
+        # Period 3 (Extra Time 1): Kickoff (00:00..00:59) -> 90'
+        c_p3_90_s0 = minute_analysis_service.normalize_clock(3, 90, 0)
+        self.assertEqual(c_p3_90_s0.display_time, "90'")
+        self.assertTrue(c_p3_90_s0.is_extra_time)
+        self.assertFalse(c_p3_90_s0.is_stoppage)
+
+        # Period 3: Final regulation minute of ET1 (104:00..104:59) -> 104'
+        c_p3_104_s2 = minute_analysis_service.normalize_clock(3, 104, 2)
+        self.assertEqual(c_p3_104_s2.display_time, "104'")
+        self.assertTrue(c_p3_104_s2.is_extra_time)
+        self.assertFalse(c_p3_104_s2.is_stoppage)
+
+        # Period 3: First stoppage minute of ET1 (105:00..105:59) -> 105+1'
+        c_p3_105_s0 = minute_analysis_service.normalize_clock(3, 105, 0)
+        self.assertEqual(c_p3_105_s0.display_time, "105+1'")
+        self.assertTrue(c_p3_105_s0.is_extra_time)
+        self.assertTrue(c_p3_105_s0.is_stoppage)
+        self.assertEqual(c_p3_105_s0.stoppage_minute, 1)
+
+        c_p3_106_s4 = minute_analysis_service.normalize_clock(3, 106, 4)
+        self.assertEqual(c_p3_106_s4.display_time, "105+2'")
+        self.assertEqual(c_p3_106_s4.stoppage_minute, 2)
+
+        # Period 4 (Extra Time 2): Kickoff (00:00..00:59) -> 105'
+        c_p4_105_s0 = minute_analysis_service.normalize_clock(4, 105, 0)
+        self.assertEqual(c_p4_105_s0.display_time, "105'")
+        self.assertTrue(c_p4_105_s0.is_extra_time)
+        self.assertFalse(c_p4_105_s0.is_stoppage)
+
+        # Period 4: Final regulation minute of ET2 (119:00..119:59) -> 119'
+        c_p4_119_s43 = minute_analysis_service.normalize_clock(4, 119, 43)
+        self.assertEqual(c_p4_119_s43.display_time, "119'")
+        self.assertTrue(c_p4_119_s43.is_extra_time)
+        self.assertFalse(c_p4_119_s43.is_stoppage)
+
+        # Period 4: First stoppage minute of ET2 (120:00..120:59) -> 120+1'
+        c_p4_120_s0 = minute_analysis_service.normalize_clock(4, 120, 0)
+        self.assertEqual(c_p4_120_s0.display_time, "120+1'")
+        self.assertTrue(c_p4_120_s0.is_extra_time)
+        self.assertTrue(c_p4_120_s0.is_stoppage)
+        self.assertEqual(c_p4_120_s0.stoppage_minute, 1)
+
+        c_p4_124_s48 = minute_analysis_service.normalize_clock(4, 124, 48)
+        self.assertEqual(c_p4_124_s48.display_time, "120+5'")
+        self.assertEqual(c_p4_124_s48.stoppage_minute, 5)
+
+        # Period 5: Shootout
+        c_p5 = minute_analysis_service.normalize_clock(5, 120, 0)
+        self.assertEqual(c_p5.display_time, "PEN")
+        self.assertTrue(c_p5.is_shootout)
+
 
 if __name__ == "__main__":
     unittest.main()
