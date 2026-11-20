@@ -34,6 +34,26 @@ def is_inside_penalty_box(x: float, y: float) -> bool:
     return x >= 102.0 and 18.0 <= y <= 62.0
 
 
+def parse_event_time_seconds(event: Dict[str, Any]) -> Optional[float]:
+    """Extract chronological match time in total seconds with sub-second precision."""
+    ts = event.get("timestamp")
+    if ts and isinstance(ts, str):
+        try:
+            parts = ts.split(":")
+            if len(parts) == 3:
+                return float(parts[0]) * 3600.0 + float(parts[1]) * 60.0 + float(parts[2])
+        except (ValueError, TypeError):
+            pass
+    minute = event.get("minute")
+    second = event.get("second")
+    if minute is not None and second is not None:
+        try:
+            return float(minute) * 60.0 + float(second)
+        except (ValueError, TypeError):
+            pass
+    return None
+
+
 class TeamAnalyticsService:
     """
     Dedicated analytical service computing team-level performance metrics
@@ -87,8 +107,8 @@ class TeamAnalyticsService:
         away_passing = self._calc_passing(away_events)
 
         # 3. Defensive metrics
-        home_defensive = self._calc_defensive(home_events)
-        away_defensive = self._calc_defensive(away_events)
+        home_defensive = self._calc_defensive(home_events, reg_events, home_id, home_name)
+        away_defensive = self._calc_defensive(away_events, reg_events, away_id, away_name)
 
         # 4. Discipline metrics
         home_discipline = self._calc_discipline(home_events)
@@ -389,7 +409,16 @@ class TeamAnalyticsService:
             start_loc = p.get("location")
             end_loc = pass_data.get("end_location")
 
-            if start_loc and end_loc and len(start_loc) >= 2 and len(end_loc) >= 2:
+            if (
+                start_loc
+                and end_loc
+                and len(start_loc) >= 2
+                and len(end_loc) >= 2
+                and start_loc[0] is not None
+                and start_loc[1] is not None
+                and end_loc[0] is not None
+                and end_loc[1] is not None
+            ):
                 sx, sy = float(start_loc[0]), float(start_loc[1])
                 ex, ey = float(end_loc[0]), float(end_loc[1])
                 dx = ex - sx
@@ -587,7 +616,13 @@ class TeamAnalyticsService:
             ),
         )
 
-    def _calc_defensive(self, events: List[Dict[str, Any]]) -> DefensiveAnalytics:
+    def _calc_defensive(
+        self,
+        events: List[Dict[str, Any]],
+        all_events: Optional[List[Dict[str, Any]]] = None,
+        team_id: Optional[int] = None,
+        team_name: Optional[str] = None,
+    ) -> DefensiveAnalytics:
         tackles_att = 0
         tackles_won = 0
         interceptions = 0
@@ -631,7 +666,31 @@ class TeamAnalyticsService:
 
             elif tname == "Pressure":
                 pressures += 1
-                if e.get("counterpress") is True or (e.get("pressure") or {}).get("counterpress") is True:
+                is_cp = e.get("counterpress") is True or (e.get("pressure") or {}).get("counterpress") is True
+                if not is_cp and all_events and (team_id is not None or team_name is not None):
+                    t_press = parse_event_time_seconds(e)
+                    p_period = e.get("period", 1)
+                    e_idx = e.get("index", 0)
+                    if t_press is not None:
+                        for prev in reversed(all_events):
+                            prev_idx = prev.get("index", 0)
+                            if prev_idx >= e_idx:
+                                continue
+                            if prev.get("period", 1) != p_period:
+                                break
+                            if self._match_team(prev, team_id or 0, team_name or ""):
+                                prev_type = (prev.get("type") or {}).get("name")
+                                is_loss = (
+                                    prev_type in ("Dispossessed", "Miscontrol")
+                                    or (prev_type == "Pass" and (prev.get("pass") or {}).get("outcome") is not None)
+                                    or (prev_type == "Duel" and (prev.get("duel") or {}).get("outcome", {}).get("name") in ("Lost In Play", "Lost Out"))
+                                )
+                                if is_loss:
+                                    t_loss = parse_event_time_seconds(prev)
+                                    if t_loss is not None and 0.0 <= (t_press - t_loss) <= 5.0:
+                                        is_cp = True
+                                    break
+                if is_cp:
                     counterpressures += 1
 
             # Aerial won indicator (can appear on clearances, passes, shots, recoveries)
@@ -897,12 +956,12 @@ class TeamAnalyticsService:
                 eloc = pdata.get("end_location")
                 is_comp = pdata.get("outcome") is None
 
-                if sloc and len(sloc) >= 2:
+                if sloc and len(sloc) >= 2 and sloc[0] is not None:
                     sx = float(sloc[0])
                     if sx >= 80.0 and is_comp:
                         final_third_passes += 1
 
-                    if eloc and len(eloc) >= 2 and is_comp:
+                    if eloc and len(eloc) >= 2 and eloc[0] is not None and is_comp:
                         ex = float(eloc[0])
                         # Entry: originated < 80 and completed into >= 80
                         if sx < 80.0 and ex >= 80.0:
@@ -915,7 +974,16 @@ class TeamAnalyticsService:
                 cdata = c.get("carry") or {}
                 eloc = cdata.get("end_location")
 
-                if sloc and eloc and len(sloc) >= 2 and len(eloc) >= 2:
+                if (
+                    sloc
+                    and eloc
+                    and len(sloc) >= 2
+                    and len(eloc) >= 2
+                    and sloc[0] is not None
+                    and sloc[1] is not None
+                    and eloc[0] is not None
+                    and eloc[1] is not None
+                ):
                     sx, sy = float(sloc[0]), float(sloc[1])
                     ex, ey = float(eloc[0]), float(eloc[1])
 
@@ -1019,6 +1087,8 @@ class TeamAnalyticsService:
             for e in opp_events
             if e.get("type", {}).get("name") == "Pass"
             and e.get("location")
+            and len(e["location"]) >= 2
+            and e["location"][0] is not None
             and float(e["location"][0]) <= 72.0
         ]
         num_opp_passes = len(opp_passes_in_zone)
@@ -1027,6 +1097,8 @@ class TeamAnalyticsService:
             e
             for e in team_events
             if e.get("location")
+            and len(e["location"]) >= 2
+            and e["location"][0] is not None
             and float(e["location"][0]) >= 48.0
             and (
                 (e.get("type", {}).get("name") == "Duel" and (e.get("duel") or {}).get("type", {}).get("name") == "Tackle")

@@ -427,6 +427,255 @@ class TestTeamAnalyticsService(unittest.TestCase):
         self.assertEqual(result.home_team.attacking.xg.value, 0.50)
         self.assertTrue(any("Shootout" in note for note in result.notes))
 
+    def test_counterpress_five_second_window_and_boundaries(self):
+        """Verify 5-second counterpress window detection, period boundary respect, and time difference."""
+        events = [
+            # 1. Turnover by Alpha at 00:01:10 (Period 1)
+            {
+                "index": 1,
+                "period": 1,
+                "type": {"name": "Dispossessed"},
+                "team": {"id": 10},
+                "timestamp": "00:01:10.000",
+                "minute": 1,
+                "second": 10,
+            },
+            # 2. Alpha pressure 3.5s later (Period 1) -> Counterpress!
+            {
+                "index": 2,
+                "period": 1,
+                "type": {"name": "Pressure"},
+                "team": {"id": 10},
+                "timestamp": "00:01:13.500",
+                "minute": 1,
+                "second": 13,
+            },
+            # 3. Turnover by Alpha at 00:05:00 (Period 1)
+            {
+                "index": 3,
+                "period": 1,
+                "type": {"name": "Miscontrol"},
+                "team": {"id": 10},
+                "timestamp": "00:05:00.000",
+                "minute": 5,
+                "second": 0,
+            },
+            # 4. Alpha pressure 8.0s later -> NOT Counterpress (> 5.0s)
+            {
+                "index": 4,
+                "period": 1,
+                "type": {"name": "Pressure"},
+                "team": {"id": 10},
+                "timestamp": "00:05:08.000",
+                "minute": 5,
+                "second": 8,
+            },
+            # 5. Turnover by Alpha at end of Period 1 (45:00)
+            {
+                "index": 5,
+                "period": 1,
+                "type": {"name": "Dispossessed"},
+                "team": {"id": 10},
+                "timestamp": "00:45:00.000",
+                "minute": 45,
+                "second": 0,
+            },
+            # 6. Alpha pressure at start of Period 2 (45:02) -> NOT Counterpress (cross-period boundary)
+            {
+                "index": 6,
+                "period": 2,
+                "type": {"name": "Pressure"},
+                "team": {"id": 10},
+                "timestamp": "00:45:02.000",
+                "minute": 45,
+                "second": 2,
+            },
+            # 7. Alpha pressure with native StatsBomb counterpress tag
+            {
+                "index": 7,
+                "period": 2,
+                "type": {"name": "Pressure"},
+                "team": {"id": 10},
+                "timestamp": "00:60:00.000",
+                "minute": 60,
+                "second": 0,
+                "counterpress": True,
+            },
+        ]
+        mock_match_svc = MagicMock()
+        mock_match_svc.get_match_by_id.return_value = self.mock_match
+        mock_event_svc = MagicMock()
+        mock_event_svc.get_raw_events.return_value = events
+
+        svc = TeamAnalyticsService(mock_match_svc, mock_event_svc)
+        result = svc.calculate_team_analytics(88888)
+
+        # Total pressures = 3 (events 2, 4, 6, 7 -> wait, events 2, 4, 6, 7 are 4 pressures)
+        # Event 2 (3.5s <= 5s) = Counterpress
+        # Event 4 (8.0s > 5s) = Normal pressure
+        # Event 6 (Period 2 after Period 1 loss) = Normal pressure
+        # Event 7 (native tag) = Counterpress
+        self.assertEqual(result.home_team.defending.pressures.value, 4)
+        self.assertEqual(result.home_team.defending.counterpressures.value, 2)
+
+    def test_malformed_and_missing_coordinates(self):
+        """Verify malformed and missing coordinates do not crash with IndexError or TypeError."""
+        events = [
+            # Pass with None location
+            {"period": 1, "type": {"name": "Pass"}, "team": {"id": 10}, "location": None, "pass": {"end_location": None}},
+            # Pass with empty location
+            {"period": 1, "type": {"name": "Pass"}, "team": {"id": 10}, "location": [], "pass": {"end_location": []}},
+            # Pass with 1 element location
+            {"period": 1, "type": {"name": "Pass"}, "team": {"id": 10}, "location": [50.0], "pass": {"end_location": [60.0]}},
+            # Pass with None inside location
+            {"period": 1, "type": {"name": "Pass"}, "team": {"id": 10}, "location": [None, None], "pass": {"end_location": [None, None]}},
+            # Carry with empty location
+            {"period": 1, "type": {"name": "Carry"}, "team": {"id": 10}, "location": [], "carry": {"end_location": []}},
+            # Tackle with None location
+            {"period": 1, "type": {"name": "Duel"}, "team": {"id": 10}, "location": None, "duel": {"type": {"name": "Tackle"}}},
+        ]
+        mock_match_svc = MagicMock()
+        mock_match_svc.get_match_by_id.return_value = self.mock_match
+        mock_event_svc = MagicMock()
+        mock_event_svc.get_raw_events.return_value = events
+
+        svc = TeamAnalyticsService(mock_match_svc, mock_event_svc)
+        result = svc.calculate_team_analytics(88888)
+
+        # All 4 passes counted in total_passes, but 0 in directional metrics due to invalid coords
+        self.assertEqual(result.home_team.passing.total_passes.value, 4)
+        self.assertEqual(result.home_team.passing.forward_passes.value, 0)
+        self.assertEqual(result.home_team.passing.lateral_passes.value, 0)
+        self.assertEqual(result.home_team.passing.backward_passes.value, 0)
+        self.assertEqual(result.home_team.territorial.final_third_passes.value, 0)
+        self.assertEqual(result.home_team.territorial.final_third_entries.value, 0)
+
+    def test_progressive_pass_and_carry_spatial_rules(self):
+        """Verify spatial progression criteria: own half (>=15u), opp half (>=10u), into box, and defensive thresholds."""
+        events = [
+            # 1. Pass in defensive box (sx <= 18): should NOT be progressive
+            {
+                "period": 1, "type": {"name": "Pass"}, "team": {"id": 10},
+                "location": [10.0, 40.0], "pass": {"end_location": [35.0, 40.0]}
+            },
+            # 2. Pass in own half (sx=30, ex=50): dist to goal 90 -> 70 = 20u >= 15u -> Progressive!
+            {
+                "period": 1, "type": {"name": "Pass"}, "team": {"id": 10},
+                "location": [30.0, 40.0], "pass": {"end_location": [50.0, 40.0]}
+            },
+            # 3. Pass in opp half (sx=70, ex=85): dist to goal 50 -> 35 = 15u >= 10u -> Progressive!
+            {
+                "period": 1, "type": {"name": "Pass"}, "team": {"id": 10},
+                "location": [70.0, 40.0], "pass": {"end_location": [85.0, 40.0]}
+            },
+            # 4. Pass into penalty box (sx=80, ex=105, ey=40) -> Progressive!
+            {
+                "period": 1, "type": {"name": "Pass"}, "team": {"id": 10},
+                "location": [80.0, 40.0], "pass": {"end_location": [105.0, 40.0]}
+            },
+            # 5. Backward pass (sx=80, ex=65) -> NOT progressive
+            {
+                "period": 1, "type": {"name": "Pass"}, "team": {"id": 10},
+                "location": [80.0, 40.0], "pass": {"end_location": [65.0, 40.0]}
+            },
+            # 6. Carry from defensive 30% (sx=25 <= 36.0): excluded by defensive threshold
+            {
+                "period": 1, "type": {"name": "Carry"}, "team": {"id": 10},
+                "location": [25.0, 40.0], "carry": {"end_location": [45.0, 40.0]}
+            },
+            # 7. Carry outside defensive 30% (sx=50, ex=65): dist to goal 70 -> 55 = 15u >= 10u -> Progressive carry!
+            {
+                "period": 1, "type": {"name": "Carry"}, "team": {"id": 10},
+                "location": [50.0, 40.0], "carry": {"end_location": [65.0, 40.0]}
+            },
+        ]
+        mock_match_svc = MagicMock()
+        mock_match_svc.get_match_by_id.return_value = self.mock_match
+        mock_event_svc = MagicMock()
+        mock_event_svc.get_raw_events.return_value = events
+
+        svc = TeamAnalyticsService(mock_match_svc, mock_event_svc)
+        result = svc.calculate_team_analytics(88888)
+
+        # Passes 2, 3, 4 are progressive = 3
+        self.assertEqual(result.home_team.passing.progressive_passes.value, 3)
+        # Carry 7 is progressive = 1 (Carry 6 excluded by sx <= 36)
+        self.assertEqual(result.home_team.territorial.progressive_carries.value, 1)
+
+    def test_second_yellow_dismissals_not_double_counted(self):
+        """Verify second yellow dismissals increment second_yellow_cards and total_dismissals, but NOT yellow_cards."""
+        events = [
+            # Foul 1: First yellow card
+            {
+                "period": 1,
+                "type": {"name": "Foul Committed"},
+                "team": {"id": 10},
+                "foul_committed": {"card": {"name": "Yellow Card"}},
+            },
+            # Foul 2: Second yellow card
+            {
+                "period": 2,
+                "type": {"name": "Foul Committed"},
+                "team": {"id": 10},
+                "foul_committed": {"card": {"name": "Second Yellow"}},
+            },
+            # Foul 3: Straight red card
+            {
+                "period": 2,
+                "type": {"name": "Foul Committed"},
+                "team": {"id": 10},
+                "foul_committed": {"card": {"name": "Red Card"}},
+            },
+        ]
+        mock_match_svc = MagicMock()
+        mock_match_svc.get_match_by_id.return_value = self.mock_match
+        mock_event_svc = MagicMock()
+        mock_event_svc.get_raw_events.return_value = events
+
+        svc = TeamAnalyticsService(mock_match_svc, mock_event_svc)
+        result = svc.calculate_team_analytics(88888)
+
+        disc = result.home_team.discipline
+        # Yellow cards should be 1 (first yellow only)
+        self.assertEqual(disc.yellow_cards.value, 1)
+        # Second yellow should be 1
+        self.assertEqual(disc.second_yellow_cards.value, 1)
+        # Straight red should be 1
+        self.assertEqual(disc.straight_red_cards.value, 1)
+        # Total dismissals should be 2 (1 second yellow + 1 straight red)
+        self.assertEqual(disc.total_dismissals.value, 2)
+
+    def test_ppda_zero_defensive_actions_and_zero_opponent_passes(self):
+        """Verify PPDA behavior when defensive actions is zero (INSUFFICIENT_DATA) and opponent passes is zero (0.0)."""
+        # Case A: Opponent made passes in zone, but team made 0 defensive actions
+        events_a = [
+            # Opponent pass in their defensive 60% (x <= 72.0)
+            {"period": 1, "type": {"name": "Pass"}, "team": {"id": 20}, "location": [30.0, 40.0], "pass": {"end_location": [40.0, 40.0]}},
+        ]
+        mock_match_svc = MagicMock()
+        mock_match_svc.get_match_by_id.return_value = self.mock_match
+        mock_event_svc = MagicMock()
+        mock_event_svc.get_raw_events.return_value = events_a
+
+        svc = TeamAnalyticsService(mock_match_svc, mock_event_svc)
+        res_a = svc.calculate_team_analytics(88888)
+
+        # Zero defensive actions -> PPDA value is None, status INSUFFICIENT_DATA (no division by zero!)
+        self.assertIsNone(res_a.home_team.advanced.ppda.value)
+        self.assertEqual(res_a.home_team.advanced.ppda.status, MetricStatus.INSUFFICIENT_DATA)
+
+        # Case B: Opponent made 0 passes in zone, but team made 2 defensive actions in zone (x >= 48.0)
+        events_b = [
+            {"period": 1, "type": {"name": "Interception"}, "team": {"id": 10}, "location": [55.0, 40.0]},
+            {"period": 1, "type": {"name": "Foul Committed"}, "team": {"id": 10}, "location": [60.0, 40.0]},
+        ]
+        mock_event_svc.get_raw_events.return_value = events_b
+        res_b = svc.calculate_team_analytics(88888)
+
+        # 0 opponent passes / 2 defensive actions = 0.0, status AVAILABLE
+        self.assertEqual(res_b.home_team.advanced.ppda.value, 0.0)
+        self.assertEqual(res_b.home_team.advanced.ppda.status, MetricStatus.AVAILABLE)
+
 
 class TestTeamAnalyticsApi(unittest.TestCase):
     """Integration tests for the FastAPI /api/matches/{id}/team-analytics endpoint."""
