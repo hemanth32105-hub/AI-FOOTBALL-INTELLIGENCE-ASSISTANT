@@ -7,6 +7,7 @@ import { TacticalVizPage } from './pages/TacticalVizPage';
 import { PlayerAnalyticsPage } from './pages/PlayerAnalyticsPage';
 import { MinuteAnalysisPage } from './pages/MinuteAnalysisPage';
 import { AIIntelligencePage } from './pages/AIIntelligencePage';
+import { MatchReportPage } from './pages/MatchReportPage';
 
 export function App() {
   return (
@@ -23,6 +24,8 @@ export function App() {
             <Route path="/players" element={<PlayerAnalyticsPage />} />
             <Route path="/minute-analysis" element={<MinuteAnalysisPage />} />
             <Route path="/ai-intelligence" element={<AIIntelligencePage />} />
+            <Route path="/match-reports" element={<MatchReportPage />} />
+            <Route path="/reports" element={<MatchReportPage />} />
             <Route path="*" element={<Navigate to="/match-centre" replace />} />
           </Route>
         </Routes>

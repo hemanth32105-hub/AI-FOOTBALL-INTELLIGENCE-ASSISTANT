@@ -177,7 +177,27 @@ The entire platform is strictly dynamic and match-driven:
     - `AIEvidenceDrawer.tsx`: slide-out drawer displaying verified StatsBomb metrics and GFCC citations.
     - `AIModelSelectorModal.tsx`: modal dialog for switching active Ollama models.
   - Automated test suite: 15 backend unit and integration tests passing (`test_ai_intelligence.py`), 45 frontend tests passing across all 6 test suites, production build passing with 0 errors in 1.73s.
-- [ ] **Phase 9: Professional Match Reports** (NEXT)
-  - Automated structured post-match tactical critique generator synthesizing event telemetry and coaching principles into clean markdown/PDF formats.
-- [ ] **Phase 10: Final integration and testing**
+- [x] **Phase 9: Professional Match Reports** (COMPLETED)
+  - Dedicated match report assembly and publication-quality PDF generation engine using ReportLab (`backend/app/services/report_generation_service.py`).
+  - Professional multi-page PDF generation with `NumberedCanvas` (dynamic two-pass rendering for running header on pages 2+, running footer with "Page X of Y", and official StatsBomb branding/open data compliance notices).
+  - End-to-end report coverage synthesizing Phase 1-8 outputs: Match facts, executive summary, comprehensive comparative stats table with Home vs Away proportional bars, team tactical profiles, tactical systems/pitch visualization summaries, top performers with deterministic ratings and confidence badges, canonical timeline ($45+1'$, $90+2'$, $105+1'$, $120+1'$, $PEN$), and AI analyst commentary grounded in verified StatsBomb telemetry and GFCC coaching materials.
+  - Transparent data availability handling: Possession % strictly marked `NOT_PROVIDED` ("N/A") and never coerced to 0 or 0.0%.
+  - Extra time and penalty shootout segregation: Period 5 shootout excluded from regulation statistics while preserved in chronological timeline and score banner.
+  - Dedicated FastAPI endpoints under `/api/matches/{match_id}/reports`:
+    - `POST /matches/{match_id}/reports` (Generate and persist report JSON & PDF)
+    - `GET /matches/{match_id}/reports` (List generated reports for match)
+    - `GET /matches/{match_id}/reports/{report_id}` (Retrieve report JSON)
+    - `GET /matches/{match_id}/reports/{report_id}/pdf` (Download binary PDF document)
+  - Dedicated frontend workspace at `/match-reports` (and `/reports`) integrated with centralized `MatchContext`:
+    - `ReportHeader.tsx`: Title, active match score hero banner, duration, extra time & shootout pills, regenerate and download PDF triggers.
+    - `ReportSectionNavigation.tsx`: Sticky quick-scroll tab navigation across all 7 report sections.
+    - `ReportExecutiveSummary.tsx`: Outcome headline, key match events, statistical disparities, attacking/defensive observations, and data coverage audit checklist.
+    - `ReportStatisticsSection.tsx`: Comparative table with proportional visual bars and missing data footnotes.
+    - `ReportTeamAnalysis.tsx`: Attacking, Passing, Defending, Pressing (PPDA), Field Tilt, and Discipline cards with home/away/comparative views.
+    - `ReportTacticalSection.tsx`: Formations, shot map, passing network, and field dominance spatial summaries.
+    - `ReportPlayerSection.tsx`: Top performers with overall rating out of 10.00, role, minutes played, and Rating Confidence badges (`HIGH`, `MEDIUM`, `PARTIAL`, `INSUFFICIENT`).
+    - `ReportTimelineSection.tsx`: Chronological events with canonical match clock formatting ($4'$, $23'$, $45+1'$, $90+2'$, $105+1'$, $120+1'$, $PEN$).
+    - `ReportAICommentary.tsx`: Tactical narrative, team strengths/vulnerabilities, coaching directives, citations, and disclaimer.
+  - Automated test suite: 136 backend unit and regression tests passing (100%), 50 frontend Vitest tests passing with 0 errors across all 7 test suites, production build passing with 0 errors in 1.38s.
+- [ ] **Phase 10: Final integration and testing** (NOT AUTHORIZED)
   - Cross-module end-to-end testing, offline runtime validation, performance profiling, responsive audit, and complete user operational manual.

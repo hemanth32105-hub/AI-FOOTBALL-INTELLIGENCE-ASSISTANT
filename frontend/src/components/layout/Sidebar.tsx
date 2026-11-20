@@ -7,6 +7,7 @@ import {
   Compass,
   Clock3,
   Sparkles,
+  FileText,
   Layers,
 } from 'lucide-react';
 
@@ -60,6 +61,13 @@ const navItems: NavItem[] = [
     icon: <Sparkles className="w-4 h-4" />,
     tag: 'Ollama & FAISS RAG',
     phase: 'Phase 8',
+  },
+  {
+    name: 'Match Reports',
+    path: '/match-reports',
+    icon: <FileText className="w-4 h-4" />,
+    tag: 'Dossiers & PDF Export',
+    phase: 'Phase 9',
   },
 ];
 

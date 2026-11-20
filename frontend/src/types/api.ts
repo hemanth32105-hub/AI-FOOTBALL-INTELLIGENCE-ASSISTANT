@@ -236,4 +236,5 @@ export * from './teamAnalytics';
 export * from './tactical';
 export * from './playerAnalytics';
 export * from './ai';
+export * from './report';
 

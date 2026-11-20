@@ -18,6 +18,9 @@ import type {
   PlayerAnalyticsOut,
   PlayerRatingOut,
   PlayerComparisonOut,
+  MatchReportOut,
+  MatchReportSummary,
+  GenerateReportRequest,
 } from '../types/api';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
@@ -510,6 +513,93 @@ export async function deleteAIConversation(
 export async function triggerRAGReindex(): Promise<RAGReindexResponse> {
   const response = await apiClient.post<RAGReindexResponse>('/ai/rag/reindex');
   return response.data;
+}
+
+// =========================================================================
+// Phase 9: Professional Match Reports
+// =========================================================================
+
+/**
+ * Generate a comprehensive match report for the specified match.
+ */
+export async function generateMatchReport(
+  matchId: number,
+  options?: GenerateReportRequest,
+  signal?: AbortSignal
+): Promise<MatchReportOut> {
+  const response = await apiClient.post<MatchReportOut>(
+    `/matches/${matchId}/reports`,
+    options || {},
+    { signal }
+  );
+  return response.data;
+}
+
+/**
+ * List previously generated match reports for a match.
+ */
+export async function listMatchReports(
+  matchId: number,
+  signal?: AbortSignal
+): Promise<MatchReportSummary[]> {
+  const response = await apiClient.get<MatchReportSummary[]>(
+    `/matches/${matchId}/reports`,
+    { signal }
+  );
+  return response.data;
+}
+
+/**
+ * Retrieve a specific match report by ID.
+ */
+export async function getMatchReport(
+  matchId: number,
+  reportId: string,
+  signal?: AbortSignal
+): Promise<MatchReportOut> {
+  const response = await apiClient.get<MatchReportOut>(
+    `/matches/${matchId}/reports/${reportId}`,
+    { signal }
+  );
+  return response.data;
+}
+
+/**
+ * Fetch raw PDF bytes blob for a match report.
+ */
+export async function getMatchReportPDFBlob(
+  matchId: number,
+  reportId: string,
+  signal?: AbortSignal
+): Promise<Blob> {
+  const response = await apiClient.get(
+    `/matches/${matchId}/reports/${reportId}/pdf`,
+    {
+      responseType: 'blob',
+      signal,
+    }
+  );
+  return response.data;
+}
+
+/**
+ * Trigger client-side browser download for a match report PDF.
+ */
+export async function downloadMatchReportPDF(
+  matchId: number,
+  reportId: string,
+  customFilename?: string
+): Promise<void> {
+  const blob = await getMatchReportPDFBlob(matchId, reportId);
+  const filename = customFilename || `match_report_${matchId}_${reportId.slice(0, 8)}.pdf`;
+  const blobUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(blobUrl);
 }
 
 export default apiClient;

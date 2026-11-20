@@ -35,6 +35,7 @@ This application interfaces with public football data provided by **StatsBomb Se
 4. **Player Analytics** (`/player-analytics` or `/players`): Comprehensive individual player analytics dashboard featuring dynamic squad rosters, deterministic 0–10 role-weighted performance ratings across 8 tactical profiles, role-adaptive KPI overview cards, detailed statistical panels (Attacking, Passing, Defending, Discipline, Goalkeeping), Per-90 normalized metrics with sample reliability evaluation, Recharts multi-axis radar charts, head-to-head player comparisons, and spatial action heatmaps.
 5. **Minute-by-Minute Analysis** (`/minute-analysis`): Granular 60s event chunking, dynamic match momentum waves, and substitution impact analysis.
 6. **AI Football Intelligence** (`/ai-intelligence`): Conversational tactical assistant, FIFA coaching curriculum retrieval, and automated post-match tactical critique reports.
+7. **Match Reports** (`/match-reports` or `/reports`): Comprehensive professional match dossiers synthesizing StatsBomb event telemetry, executive summary, comparative match statistics, team profiles, tactical visualizations, player ratings with confidence scores, canonical timeline, and publication-quality PDF export via ReportLab.
 
 ---
 
@@ -49,8 +50,8 @@ This application interfaces with public football data provided by **StatsBomb Se
 - [x] **Phase 6: Player Analytics** (Completed)
 - [x] **Phase 7: Minute-by-Minute Analysis** (Completed)
 - [x] **Phase 8: AI Football Intelligence** (Completed)
-- [ ] **Phase 9: Professional Match Reports** (Next)
-- [ ] **Phase 10: Final integration and testing**
+- [x] **Phase 9: Professional Match Reports** (Completed)
+- [ ] **Phase 10: Final integration and testing** (Not Authorized)
 
 ---
 
