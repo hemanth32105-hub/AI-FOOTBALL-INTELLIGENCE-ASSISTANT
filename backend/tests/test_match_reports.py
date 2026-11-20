@@ -21,6 +21,9 @@ from backend.app.services.report_generation_service import (
     report_generation_service,
 )
 from backend.app.services.player_analytics_service import player_analytics_service
+from backend.app.services.match_statistics_service import match_statistics_service
+from backend.app.services.team_analytics_service import team_analytics_service
+from backend.app.services.tactical_visualization_service import tactical_visualization_service
 
 
 class TestMatchReports(unittest.TestCase):
@@ -332,6 +335,130 @@ class TestMatchReports(unittest.TestCase):
             self.MATCH_CANADA_MOROCCO, GenerateReportRequest(force_regenerate=True)
         )
         self.assertNotEqual(r1.report_id, r3.report_id)
+
+    # =========================================================================
+    # 10. Authoritative Domain Service Reconciliation: Canada vs Morocco (3857276)
+    # =========================================================================
+    def test_11_authoritative_domain_service_reconciliation_canada_morocco(self):
+        m_id = self.MATCH_CANADA_MOROCCO
+        m_stats = match_statistics_service.calculate_statistics(m_id)
+        t_stats = team_analytics_service.get_team_analytics(m_id)
+        formations = tactical_visualization_service.get_formations(m_id)
+        report = report_generation_service.assemble_report_data(m_id)
+
+        # Canada (Home)
+        hp = report.home_performance
+        self.assertEqual(hp.formation, "4-4-1-1")
+        self.assertEqual(hp.formation, m_stats.home_team.formation)
+        self.assertEqual(hp.formation, formations.home_team.formation)
+        self.assertEqual(hp.total_shots, 5)
+        self.assertEqual(hp.total_shots, m_stats.home_team.shots)
+        self.assertEqual(hp.shots_on_target, 0)
+        self.assertEqual(hp.shots_on_target, m_stats.home_team.shots_on_target)
+        self.assertEqual(hp.passes_attempted, 562)
+        self.assertEqual(hp.passes_attempted, m_stats.home_team.passes)
+        self.assertEqual(hp.passes_completed, 480)
+        self.assertEqual(hp.passes_completed, m_stats.home_team.passes_completed)
+        self.assertEqual(hp.pass_accuracy_pct, 85.4)
+        self.assertEqual(hp.pass_accuracy_pct, m_stats.home_team.pass_completion_rate)
+        self.assertEqual(hp.field_tilt_pct, 63.5)
+        self.assertEqual(hp.field_tilt_pct, round(t_stats.home_team.territorial.field_tilt_pct.value, 1))
+        self.assertEqual(hp.ppda, 15.57)
+        self.assertEqual(hp.ppda, round(t_stats.home_team.advanced.ppda.value, 2))
+
+        # Morocco (Away)
+        ap = report.away_performance
+        self.assertEqual(ap.formation, "4-3-3")
+        self.assertEqual(ap.formation, m_stats.away_team.formation)
+        self.assertEqual(ap.formation, formations.away_team.formation)
+        self.assertEqual(ap.total_shots, 7)
+        self.assertEqual(ap.total_shots, m_stats.away_team.shots)
+        self.assertEqual(ap.shots_on_target, 2)
+        self.assertEqual(ap.shots_on_target, m_stats.away_team.shots_on_target)
+        self.assertEqual(ap.passes_attempted, 393)
+        self.assertEqual(ap.passes_attempted, m_stats.away_team.passes)
+        self.assertEqual(ap.passes_completed, 310)
+        self.assertEqual(ap.passes_completed, m_stats.away_team.passes_completed)
+        self.assertEqual(ap.pass_accuracy_pct, 78.9)
+        self.assertEqual(ap.pass_accuracy_pct, m_stats.away_team.pass_completion_rate)
+        self.assertEqual(ap.field_tilt_pct, 36.5)
+        self.assertEqual(ap.field_tilt_pct, round(t_stats.away_team.territorial.field_tilt_pct.value, 1))
+        self.assertEqual(ap.ppda, 18.50)
+        self.assertEqual(ap.ppda, round(t_stats.away_team.advanced.ppda.value, 2))
+
+    # =========================================================================
+    # 11. Authoritative Domain Service Reconciliation: Argentina vs France (3869685)
+    # =========================================================================
+    def test_12_authoritative_domain_service_reconciliation_argentina_france(self):
+        m_id = self.MATCH_ARGENTINA_FRANCE
+        m_stats = match_statistics_service.calculate_statistics(m_id)
+        t_stats = team_analytics_service.get_team_analytics(m_id)
+        formations = tactical_visualization_service.get_formations(m_id)
+        report = report_generation_service.assemble_report_data(m_id)
+
+        # Argentina (Home)
+        hp = report.home_performance
+        self.assertEqual(hp.formation, "4-3-3")
+        self.assertEqual(hp.formation, m_stats.home_team.formation)
+        self.assertEqual(hp.formation, formations.home_team.formation)
+        self.assertEqual(hp.total_shots, 20)
+        self.assertEqual(hp.total_shots, m_stats.home_team.shots)
+        self.assertEqual(hp.shots_on_target, 10)
+        self.assertEqual(hp.shots_on_target, m_stats.home_team.shots_on_target)
+        self.assertEqual(round(hp.xg, 2), 2.76)
+        self.assertEqual(round(hp.xg, 2), round(m_stats.home_team.xg, 2))
+        self.assertEqual(hp.passes_attempted, 693)
+        self.assertEqual(hp.passes_attempted, m_stats.home_team.passes)
+        self.assertEqual(hp.passes_completed, 560)
+        self.assertEqual(hp.passes_completed, m_stats.home_team.passes_completed)
+        self.assertEqual(hp.pass_accuracy_pct, 80.8)
+        self.assertEqual(hp.pass_accuracy_pct, m_stats.home_team.pass_completion_rate)
+        self.assertEqual(hp.field_tilt_pct, 65.8)
+        self.assertEqual(hp.field_tilt_pct, round(t_stats.home_team.territorial.field_tilt_pct.value, 1))
+        self.assertEqual(hp.ppda, 11.35)
+        self.assertEqual(hp.ppda, round(t_stats.home_team.advanced.ppda.value, 2))
+
+        # France (Away)
+        ap = report.away_performance
+        self.assertEqual(ap.formation, "4-2-3-1")
+        self.assertEqual(ap.formation, m_stats.away_team.formation)
+        self.assertEqual(ap.formation, formations.away_team.formation)
+        self.assertEqual(ap.total_shots, 10)
+        self.assertEqual(ap.total_shots, m_stats.away_team.shots)
+        self.assertEqual(ap.shots_on_target, 5)
+        self.assertEqual(ap.shots_on_target, m_stats.away_team.shots_on_target)
+        self.assertEqual(round(ap.xg, 2), 2.27)
+        self.assertEqual(round(ap.xg, 2), round(m_stats.away_team.xg, 2))
+        self.assertEqual(ap.passes_attempted, 570)
+        self.assertEqual(ap.passes_attempted, m_stats.away_team.passes)
+        self.assertEqual(ap.passes_completed, 434)
+        self.assertEqual(ap.passes_completed, m_stats.away_team.passes_completed)
+        self.assertEqual(ap.pass_accuracy_pct, 76.1)
+        self.assertEqual(ap.pass_accuracy_pct, m_stats.away_team.pass_completion_rate)
+        self.assertEqual(ap.field_tilt_pct, 34.2)
+        self.assertEqual(ap.field_tilt_pct, round(t_stats.away_team.territorial.field_tilt_pct.value, 1))
+        self.assertEqual(ap.ppda, 13.36)
+        self.assertEqual(ap.ppda, round(t_stats.away_team.advanced.ppda.value, 2))
+
+    # =========================================================================
+    # 12. Cache Version Invalidation
+    # =========================================================================
+    def test_13_cache_version_invalidation(self):
+        # 1. Create a simulated report with an outdated version "2.0"
+        rep_outdated = report_generation_service.assemble_report_data(self.MATCH_CANADA_MOROCCO)
+        rep_outdated.version = "2.0"
+        saved = report_generation_service._save_report(
+            self.MATCH_CANADA_MOROCCO, rep_outdated, b"%PDF-1.4 dummy"
+        )
+        self.assertEqual(saved.version, "2.0")
+
+        # 2. Calling generate_and_save_report with force_regenerate=False must NOT reuse "2.0"
+        # It must detect version mismatch with REPORT_ENGINE_VERSION ("2.1") and regenerate
+        fresh = report_generation_service.generate_and_save_report(
+            self.MATCH_CANADA_MOROCCO, GenerateReportRequest(force_regenerate=False)
+        )
+        self.assertEqual(fresh.version, report_generation_service.REPORT_ENGINE_VERSION)
+        self.assertNotEqual(fresh.report_id, saved.report_id)
 
 
 if __name__ == "__main__":

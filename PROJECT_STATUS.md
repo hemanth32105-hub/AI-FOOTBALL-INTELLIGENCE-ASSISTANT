@@ -198,6 +198,6 @@ The entire platform is strictly dynamic and match-driven:
     - `ReportPlayerSection.tsx`: Top performers with overall rating out of 10.00, role, minutes played, and Rating Confidence badges (`HIGH`, `MEDIUM`, `PARTIAL`, `INSUFFICIENT`).
     - `ReportTimelineSection.tsx`: Chronological events with canonical match clock formatting ($4'$, $23'$, $45+1'$, $90+2'$, $105+1'$, $120+1'$, $PEN$).
     - `ReportAICommentary.tsx`: Tactical narrative, team strengths/vulnerabilities, coaching directives, citations, and disclaimer.
-  - Automated test suite: 136 backend unit and regression tests passing (100%), 50 frontend Vitest tests passing with 0 errors across all 7 test suites, production build passing with 0 errors in 1.38s.
+  - Automated test suite: 142 backend unit and regression tests passing (100%), 50 frontend Vitest tests passing with 0 errors across all 7 test suites, production build passing with 0 errors in 1.78s.
 - [ ] **Phase 10: Final integration and testing** (NOT AUTHORIZED)
   - Cross-module end-to-end testing, offline runtime validation, performance profiling, responsive audit, and complete user operational manual.

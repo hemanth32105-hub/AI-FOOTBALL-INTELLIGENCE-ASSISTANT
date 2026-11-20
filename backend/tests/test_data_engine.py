@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 import unittest
 
+from fastapi.testclient import TestClient
 from backend.app.main import app
 from backend.app.schemas.matches import ResourceStatus
 from backend.app.services.data_repository import DataRepository
@@ -261,78 +262,19 @@ class TestFootballDataEngine(unittest.TestCase):
 
     # 19. API response validation
     def test_19_api_response_validation(self):
-        # Test ASGI router endpoint directly
-        res_status = None
-        body_chunks = []
-
-        async def run():
-            nonlocal res_status
-            scope = {
-                "type": "http",
-                "asgi": {"version": "3.0"},
-                "http_version": "1.1",
-                "method": "GET",
-                "scheme": "http",
-                "path": "/api/competitions",
-                "raw_path": b"/api/competitions",
-                "query_string": b"",
-                "headers": [(b"host", b"localhost:8000")],
-                "server": ("127.0.0.1", 8000),
-            }
-
-            async def rec():
-                return {"type": "http.request", "body": b"", "more_body": False}
-
-            async def send(message):
-                nonlocal res_status
-                if message["type"] == "http.response.start":
-                    res_status = message["status"]
-                elif message["type"] == "http.response.body":
-                    body_chunks.append(message.get("body", b""))
-
-            await app(scope, rec, send)
-
-        asyncio.run(run())
-        # Should return 200 (using either live StatsBomb or local cache)
-        self.assertEqual(res_status, 200)
-        body = json.loads(b"".join(body_chunks).decode("utf-8"))
+        client = TestClient(app)
+        response = client.get("/api/competitions")
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
         self.assertIsInstance(body, list)
+        self.assertGreater(len(body), 0)
 
     # 20. Existing Phase 1 health endpoint still works
     def test_20_existing_phase1_health_endpoint(self):
-        res_status = None
-        body_chunks = []
-
-        async def run():
-            nonlocal res_status
-            scope = {
-                "type": "http",
-                "asgi": {"version": "3.0"},
-                "http_version": "1.1",
-                "method": "GET",
-                "scheme": "http",
-                "path": "/api/health",
-                "raw_path": b"/api/health",
-                "query_string": b"",
-                "headers": [(b"host", b"localhost:8000")],
-                "server": ("127.0.0.1", 8000),
-            }
-
-            async def rec():
-                return {"type": "http.request", "body": b"", "more_body": False}
-
-            async def send(message):
-                nonlocal res_status
-                if message["type"] == "http.response.start":
-                    res_status = message["status"]
-                elif message["type"] == "http.response.body":
-                    body_chunks.append(message.get("body", b""))
-
-            await app(scope, rec, send)
-
-        asyncio.run(run())
-        self.assertEqual(res_status, 200)
-        body = json.loads(b"".join(body_chunks).decode("utf-8"))
+        client = TestClient(app)
+        response = client.get("/api/health")
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
         self.assertEqual(body["status"], "healthy")
         self.assertEqual(body["app"], "AI Football Intelligence API")
 

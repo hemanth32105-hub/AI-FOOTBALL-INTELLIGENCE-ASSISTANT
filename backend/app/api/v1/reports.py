@@ -28,9 +28,9 @@ async def generate_match_report(
         request = GenerateReportRequest()
 
     try:
-        report = await report_generation_service.generate_and_save_report(
+        report = report_generation_service.generate_and_save_report(
             match_id=match_id,
-            request=request,
+            options=request,
         )
         return report
     except ValueError as ve:

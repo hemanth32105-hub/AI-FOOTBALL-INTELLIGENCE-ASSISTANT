@@ -106,6 +106,8 @@ class NumberedCanvas(canvas.Canvas):
 
 
 class ReportGenerationService:
+    REPORT_ENGINE_VERSION = "2.1"
+
     def __init__(self, reports_dir: Path = REPORTS_DIR):
         self.reports_dir = Path(reports_dir)
         self.reports_dir.mkdir(parents=True, exist_ok=True)
@@ -592,6 +594,7 @@ class ReportGenerationService:
             report_id=report_id,
             match_id=match_id,
             created_at=created_at,
+            version=self.REPORT_ENGINE_VERSION,
             facts=facts,
             executive_summary=exec_summary,
             match_statistics=stat_rows,
@@ -824,7 +827,7 @@ class ReportGenerationService:
                 Paragraph("<b>Report Generated:</b>", body_style),
                 Paragraph(report.created_at.strftime("%Y-%m-%d %H:%M:%S UTC"), body_style),
                 Paragraph("<b>Engine Version:</b>", body_style),
-                Paragraph("v2.0 (Deterministic Analytics + Dual RAG)", body_style),
+                Paragraph(f"v{report.version} (Deterministic Analytics + Dual RAG)", body_style),
             ],
         ]
         meta_table = Table(meta_data, colWidths=[110, 160, 110, 160])
@@ -1152,12 +1155,12 @@ class ReportGenerationService:
         """Assembles report, builds PDF, caches JSON and PDF on disk, and returns report object."""
         opts = options or GenerateReportRequest()
 
-        # If not forcing regeneration, reuse latest valid cached report if present
+        # If not forcing regeneration, reuse latest valid cached report if present and version matches
         if not opts.force_regenerate:
             existing = self.list_reports(match_id)
             if existing:
                 latest = self.get_report(match_id, existing[0].report_id)
-                if latest:
+                if latest and getattr(latest, "version", None) == self.REPORT_ENGINE_VERSION:
                     return latest
 
         report = self.assemble_report_data(match_id, options)
