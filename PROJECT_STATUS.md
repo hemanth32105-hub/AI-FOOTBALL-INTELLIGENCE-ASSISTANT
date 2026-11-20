@@ -142,9 +142,28 @@ The entire platform is strictly dynamic and match-driven:
     - Spatial action heatmap (`PlayerHeatmapWrapper.tsx`) displaying pitch action density across categories (All, Passes, Carries, Shots, Defensive).
     - Synchronous state purge and async request cancellation (`AbortController`) on match switch to prevent stale data leakage.
   - Automated test suite: 76 backend tests passing (including 16 new player analytics unit, integration, and ASGI tests), 30 frontend tests passing with 0 errors across 4 test suites, production build passing with 0 errors in 1.69s.
-- [ ] **Phase 7: Minute-by-Minute Analysis** (NEXT)
-  - 60-second event chunking, dynamic match momentum wave algorithm, and substitution impact analysis.
-- [ ] **Phase 8: AI Football Intelligence**
+- [x] **Phase 7: Minute-by-Minute Analysis** (COMPLETED)
+  - Core calculation engine (`backend/app/services/minute_analysis_service.py`), comprehensive schemas (`backend/app/schemas/minute_analysis.py`), and dedicated API endpoints (`backend/app/api/v1/minute_analysis.py`).
+  - Match clock normalization engine deterministically formatting regulation, additional stoppage time (`45+2'`, `90+4'`, `105+1'`, `120+3'`), extra time periods (1, 2, 3, 4), and isolating penalty shootouts (Period 5 `[PEN]`).
+  - Deterministic important turning point detection and categorization (GOAL, OWN_GOAL, PENALTY_GOAL, RED_CARD, SECOND_YELLOW, YELLOW_CARD, SUBSTITUTION, WOODWORK, BIG_CHANCE) with explicit UI pills and justification reasons.
+  - Deterministic natural-language event description generator generating rich, contextual text (e.g. shot outcomes, xG, body part, substitutions incoming/outgoing, cards, fouls, duels, clearances, period starts/ends) without any LLM dependency.
+  - Event-based attacking activity and net momentum scoring algorithm (+5.0 goal, +3.0 shot on target, +1.5 other shot, +1.2 corner, +1.0 penalty box entry, +0.5 progressive action, +0.8 attacking third foul won) with shootout phase segregation.
+  - Structured period breakdown engine segmenting performance (start/end minutes, durations, goals, shots, cards, substitutions, timestamps) across First Half, Second Half, Extra Time 1, Extra Time 2, and Penalty Shootout.
+  - Dedicated backend endpoints under `/api/matches/{match_id}/minute-analysis`:
+    - `GET /matches/{match_id}/minute-analysis` (Chronological paginated feed with filters for period, team, player, event type, minute range, turning points only)
+    - `GET /matches/{match_id}/minute-analysis/summary` (Minute slices with event breakdown, attacking activity, and net momentum)
+    - `GET /matches/{match_id}/minute-analysis/periods` (Period-by-period segment analysis)
+  - Modular frontend dashboard at `/minute-analysis` integrated with centralized `MatchContext`:
+    - `PeriodSelector.tsx`: Interactive period pill selector with score and shot tallies.
+    - `EventBasedActivityChart.tsx`: Recharts attacking momentum wave with Home (+) vs Away (-) balance and interactive minute focus.
+    - `MinuteBreakdownPanel.tsx`: Granular inspector for any focused minute slice showing action breakdowns and key turning points.
+    - `ImportantEventsList.tsx`: Highlights reel of critical match turning points.
+    - `EventFilterBar.tsx`: Multi-criteria filter controls (team, action type, minute window, turning points toggle).
+    - `MatchEventTimeline.tsx`: Full chronological event stream with pagination, clock badges, and detail triggers.
+    - `EventDetailModal.tsx`: Modal popup with interactive pitch preview plotting event coordinates on [0, 120] x [0, 80] StatsBomb grid and technical attributes.
+    - Synchronous state purge and `AbortController` cancellation on match switch to prevent stale data leakage.
+  - Complete automated test suite: 112 backend tests passing (including 25 new minute analysis unit/regression tests), 38 frontend Vitest tests passing with 0 errors across 5 test suites, production build passing with 0 errors in 1.34s.
+- [ ] **Phase 8: AI Football Intelligence** (NEXT)
   - Local Ollama connection (`llama2:latest` / `mistral:latest`), SentenceTransformers embedding generation, and FAISS vector retrieval on FIFA coaching guidelines.
 - [ ] **Phase 9: Professional Match Reports**
   - Automated structured post-match tactical critique generator synthesizing event telemetry and coaching principles into clean markdown/PDF formats.

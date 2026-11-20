@@ -323,4 +323,86 @@ export async function comparePlayers(
   return response.data;
 }
 
+import type {
+  MinuteChronologyResponse,
+  MinuteAnalysisSummaryOut,
+  PeriodAnalysisOut,
+  MinuteAnalysisFilters,
+} from '../types/minuteAnalysis';
+
+// ==============================================================================
+// PHASE 7: MINUTE-BY-MINUTE MATCH ANALYSIS API CLIENT
+// ==============================================================================
+
+/**
+ * Retrieve chronological match events with filtering and pagination
+ */
+export async function getMinuteChronology(
+  matchId: number,
+  filters?: MinuteAnalysisFilters,
+  page: number = 1,
+  pageSize: number = 50,
+  signal?: AbortSignal
+): Promise<MinuteChronologyResponse> {
+  const params: Record<string, any> = {
+    page,
+    page_size: pageSize,
+  };
+  if (filters?.period !== undefined && filters.period !== null) {
+    params.period = filters.period;
+  }
+  if (filters?.team_id !== undefined && filters.team_id !== null) {
+    params.team_id = filters.team_id;
+  }
+  if (filters?.player_id !== undefined && filters.player_id !== null) {
+    params.player_id = filters.player_id;
+  }
+  if (filters?.event_type) {
+    params.event_type = filters.event_type;
+  }
+  if (filters?.minute_from !== undefined && filters.minute_from !== null) {
+    params.minute_from = filters.minute_from;
+  }
+  if (filters?.minute_to !== undefined && filters.minute_to !== null) {
+    params.minute_to = filters.minute_to;
+  }
+  if (filters?.important_only) {
+    params.important_only = true;
+  }
+
+  const response = await apiClient.get<MinuteChronologyResponse>(
+    `/matches/${matchId}/minute-analysis`,
+    { params, signal }
+  );
+  return response.data;
+}
+
+/**
+ * Retrieve minute-by-minute summary with attacking momentum and turning points
+ */
+export async function getMinuteSummary(
+  matchId: number,
+  signal?: AbortSignal
+): Promise<MinuteAnalysisSummaryOut> {
+  const response = await apiClient.get<MinuteAnalysisSummaryOut>(
+    `/matches/${matchId}/minute-analysis/summary`,
+    { signal }
+  );
+  return response.data;
+}
+
+/**
+ * Retrieve segmented period-by-period analysis (1st Half, 2nd Half, ET, Shootout)
+ */
+export async function getPeriodAnalysis(
+  matchId: number,
+  signal?: AbortSignal
+): Promise<PeriodAnalysisOut> {
+  const response = await apiClient.get<PeriodAnalysisOut>(
+    `/matches/${matchId}/minute-analysis/periods`,
+    { signal }
+  );
+  return response.data;
+}
+
 export default apiClient;

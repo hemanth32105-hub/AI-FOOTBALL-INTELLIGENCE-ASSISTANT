@@ -13,6 +13,7 @@ from backend.app.services.team_analytics_service import TeamAnalyticsService, te
 from backend.app.services.tactical_visualization_service import TacticalVisualizationService, tactical_visualization_service
 from backend.app.services.player_rating_service import PlayerRatingService, player_rating_service
 from backend.app.services.player_analytics_service import PlayerAnalyticsService, player_analytics_service
+from backend.app.services.minute_analysis_service import MinuteAnalysisService, minute_analysis_service
 
 __all__ = [
     "DataRepository",
@@ -36,4 +37,6 @@ __all__ = [
     "player_rating_service",
     "PlayerAnalyticsService",
     "player_analytics_service",
+    "MinuteAnalysisService",
+    "minute_analysis_service",
 ]
