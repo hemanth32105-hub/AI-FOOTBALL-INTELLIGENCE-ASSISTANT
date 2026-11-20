@@ -9,6 +9,7 @@ from backend.app.services.statsbomb_client import (
 from backend.app.services.match_service import MatchService, match_service
 from backend.app.services.event_service import EventService, event_service
 from backend.app.services.match_statistics_service import MatchStatisticsService, match_statistics_service
+from backend.app.services.team_analytics_service import TeamAnalyticsService, team_analytics_service
 
 __all__ = [
     "DataRepository",
@@ -24,4 +25,6 @@ __all__ = [
     "event_service",
     "MatchStatisticsService",
     "match_statistics_service",
+    "TeamAnalyticsService",
+    "team_analytics_service",
 ]

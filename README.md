@@ -30,7 +30,7 @@ This application interfaces with public football data provided by **StatsBomb Se
 ## 3. Platform Navigation Modules
 
 1. **Match Centre** (`/match-centre`): Cascading competition/season/match selectors, scoreboard, match statistics (xG, passes, shots, cards, fouls, corners), team lineups (Starting XI, substitutes, positions), referee and stadium details, chronological key event timeline, and data availability audit.
-2. **Team Analytics** (`/team-analytics`): Cumulative xG progression timeline, rolling possession flow, territorial tilt, and passing networks.
+2. **Team Analytics** (`/team-analytics`): Comprehensive comparative analytical dashboard (attacking, passing, defending, discipline, territorial tilt, and advanced PPDA metrics) derived deterministically from StatsBomb event data with transparent mathematical provenance and zero mock values.
 3. **Tactical Visualizations** (`/tactical-viz`): Custom SVG pitch visualizer (StatsBomb standardized 120 x 80 coordinate system), tactical formations, progressive pass vectors, and defensive density heatmaps.
 4. **Player Analytics** (`/player-analytics`): Player profile index, multi-attribute radar charts, shot maps with xG scaling, and spatial corridor touch heatmaps.
 5. **Minute-by-Minute Analysis** (`/minute-analysis`): Granular 60s event chunking, dynamic match momentum waves, and substitution impact analysis.
@@ -44,8 +44,8 @@ This application interfaces with public football data provided by **StatsBomb Se
 - [x] **Phase 1: Project foundation** (Completed)
 - [x] **Phase 2: Football data engine** (Completed)
 - [x] **Phase 3: Match Centre & Centralized Context** (Completed)
-- [ ] **Phase 4: Team Analytics** (Next)
-- [ ] **Phase 5: Tactical Visualizations**
+- [x] **Phase 4: Team Analytics** (Completed)
+- [ ] **Phase 5: Tactical Visualizations** (Next)
 - [ ] **Phase 6: Player Analytics**
 - [ ] **Phase 7: Minute-by-Minute Analysis**
 - [ ] **Phase 8: AI Football Intelligence**

@@ -231,3 +231,6 @@ export interface EventListResponse {
   offset: number;
   events: EventInfo[];
 }
+
+export * from './teamAnalytics';
+

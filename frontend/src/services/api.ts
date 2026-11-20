@@ -8,6 +8,7 @@ import type {
   MatchStatisticsInfo,
   TeamLineupInfo,
   EventListResponse,
+  TeamAnalyticsOut,
 } from '../types/api';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
@@ -145,6 +146,21 @@ export async function getMatchAvailability(
   signal?: AbortSignal
 ): Promise<MatchAvailabilityInfo> {
   const response = await apiClient.get<MatchAvailabilityInfo>(`/matches/${matchId}/availability`, {
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Retrieve verified team analytics (attacking, passing, defending, territorial, advanced)
+ */
+export async function getTeamAnalytics(
+  matchId: number,
+  refresh: boolean = false,
+  signal?: AbortSignal
+): Promise<TeamAnalyticsOut> {
+  const response = await apiClient.get<TeamAnalyticsOut>(`/matches/${matchId}/team-analytics`, {
+    params: { refresh },
     signal,
   });
   return response.data;

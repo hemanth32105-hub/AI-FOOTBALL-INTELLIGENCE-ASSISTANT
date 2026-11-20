@@ -10,6 +10,14 @@ from backend.app.schemas.matches import (
 )
 from backend.app.schemas.events import EventOut, EventListResponse
 from backend.app.schemas.lineups import TeamLineupOut, PlayerLineupOut
+from backend.app.schemas.team_analytics import (
+    MetricStatus,
+    AnalyticsMetric,
+    TeamAnalyticsOut,
+    TeamAnalyticsSection,
+    TeamComparisonItem,
+    DataCoverageSummary,
+)
 
 __all__ = [
     "HealthResponse",
@@ -25,4 +33,10 @@ __all__ = [
     "EventListResponse",
     "TeamLineupOut",
     "PlayerLineupOut",
+    "MetricStatus",
+    "AnalyticsMetric",
+    "TeamAnalyticsOut",
+    "TeamAnalyticsSection",
+    "TeamComparisonItem",
+    "DataCoverageSummary",
 ]

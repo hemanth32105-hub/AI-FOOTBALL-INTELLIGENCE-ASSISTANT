@@ -89,9 +89,21 @@ The entire platform is strictly dynamic and match-driven:
   - Match Information panel with venue, schedule, and coaching staff.
   - Synchronous state purge and async request cancellation (`AbortController` + sequence checks) for zero stale data leakage on match switch.
   - Automated unit and integration test suite: 29 backend tests passing (including 7 new statistics tests and 2 live tests), 1 health check test passing, frontend integration tests passing with 0 stale leaks, production build passing in 957ms.
-- [ ] **Phase 4: Team Analytics** (NEXT)
-  - Expected Goals (xG) progression curves, field tilt / territorial control, pressing intensity (PPDA), and pass network topology.
-- [ ] **Phase 5: Tactical Visualizations**
+- [x] **Phase 4: Team Analytics** (COMPLETED)
+  - Dedicated analytical calculation engine (`backend/app/services/team_analytics_service.py`) and API endpoint `GET /api/matches/{id}/team-analytics`.
+  - Comprehensive Pydantic models with transparent methodology, numerators, denominators, source field mappings, and clear availability classifications (`backend/app/schemas/team_analytics.py`).
+  - Attacking Analytics: Goals (open play, penalties, own goals awarded), total shots, on target, off target, blocked, saved, xG, xG per shot, shot conversion rate, and shot accuracy rate.
+  - Passing Analytics: Total passes, completed, incomplete, pass completion rate, directional breakdown (Forward, Lateral, Backward), distance tiers (Short <15u, Medium 15-30u, Long >=30u), crosses, through balls, switches, key passes, assists, and progressive passes.
+  - Defensive Analytics: Tackles attempted/won, interceptions, clearances, blocks, ball recoveries, pressures, counterpressures, ground duels, aerial duels won/lost, and aerial duel win rate.
+  - Discipline Analytics: Fouls committed, yellow cards, second yellow dismissals, straight reds, total dismissals, offsides, penalties conceded, penalties won.
+  - Territorial Analytics: Field Tilt % (share of match final-third completed passes in zone X >= 80), final-third entries (passes and carries entering X >= 80 from deep), final-third completed passes, final-third carries, and progressive carries (advancing >= 10u towards goal center or into penalty box starting beyond own 30%).
+  - Advanced Analytics: PPDA pressing intensity with documented pressing zone (opponent passes in def 60% X <= 72 / pressing team defensive actions in opp 60% X >= 48), attack efficiency (goals / SoT), xG differential, and shot volume differential.
+  - Period 5 Shootout Segregation: Penalty shootout kicks in tournament knockout games strictly segregated from regulation and extra-time statistics.
+  - Zero mock data guarantee: All statistics derived deterministically from StatsBomb event data; missing values distinctly classified as `NOT_PROVIDED` or `INSUFFICIENT_DATA` rather than coerced to 0.0.
+  - Centralized MatchContext consumption: `/team-analytics` page consumes `useMatch()`, cleanly handles empty state when no match is selected, purges stale analytics synchronously on match change, and cancels in-flight async requests via `AbortController`.
+  - Modular frontend dashboard with navigation tabs ('All Modules', 'Comparison', 'Attacking', 'Passing', 'Defending', 'Discipline', 'Territorial', 'Advanced'), dual-team comparative progress bars, methodology tooltips, dark tactical shimmer skeleton, and mathematical provenance panel.
+  - Automated test suite: 39 backend tests passing (including 9 new team analytics unit/integration tests and ASGI endpoint tests), 15 frontend Vitest tests passing with 0 errors, production build passing with 0 errors.
+- [ ] **Phase 5: Tactical Visualizations** (NEXT)
   - Custom SVG football pitch component (responsive, interactive), team formation plots, progressive carry vectors, and defensive heatmaps.
 - [ ] **Phase 6: Player Analytics**
   - Player profile benchmarks, Recharts multi-metric radar charts, shot maps with xG scaling, and spatial corridor touch heatmaps.

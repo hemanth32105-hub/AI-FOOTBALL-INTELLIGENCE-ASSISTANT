@@ -3,11 +3,13 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query, status
 
 from backend.app.schemas.matches import MatchOut, MatchAvailabilityOut, MatchStatisticsOut
+from backend.app.schemas.team_analytics import TeamAnalyticsOut
 from backend.app.schemas.events import EventListResponse
 from backend.app.schemas.lineups import TeamLineupOut
 from backend.app.services.match_service import match_service
 from backend.app.services.event_service import event_service
 from backend.app.services.match_statistics_service import match_statistics_service
+from backend.app.services.team_analytics_service import team_analytics_service
 from backend.app.services.statsbomb_client import (
     StatsBombResourceNotFoundError,
     StatsBombConnectionError,
@@ -201,4 +203,35 @@ async def get_match_availability(match_id: int) -> MatchAvailabilityOut:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to assess match data availability.",
+        ) from exc
+
+
+@router.get(
+    "/{match_id}/team-analytics",
+    response_model=TeamAnalyticsOut,
+    status_code=status.HTTP_200_OK,
+    summary="Get Match Team Analytics",
+    description="Returns comprehensive team-level attacking, passing, defensive, discipline, territorial, and advanced metrics (PPDA, field tilt) for both teams.",
+)
+async def get_match_team_analytics(
+    match_id: int,
+    refresh: bool = Query(False, description="Bypass cache and refresh from upstream"),
+) -> TeamAnalyticsOut:
+    try:
+        return team_analytics_service.calculate_team_analytics(match_id, refresh=refresh)
+    except StatsBombResourceNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Events or match ID {match_id} were not found in available open data.",
+        ) from exc
+    except StatsBombConnectionError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"StatsBomb Open Data source is temporarily unreachable: {str(exc)}",
+        ) from exc
+    except Exception as exc:
+        logger.error(f"Error calculating team analytics for match {match_id}: {exc}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to calculate team analytics.",
         ) from exc
