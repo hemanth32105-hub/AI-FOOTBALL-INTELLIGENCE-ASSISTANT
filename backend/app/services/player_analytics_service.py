@@ -562,7 +562,7 @@ class PlayerAnalyticsService:
 
         if part.role == PlayerRole.GOALKEEPER or len(gk_events) > 0:
             saves = 0
-            goals_conceded = 0
+            shot_goals_conceded = 0
             penalties_saved = 0
             punches = 0
             claims = 0
@@ -571,23 +571,33 @@ class PlayerAnalyticsService:
             for g_ev in gk_events:
                 g_obj = g_ev.get("goalkeeper", {})
                 g_type = g_obj.get("type", {}).get("name", "")
-                g_out = g_obj.get("outcome", {}).get("name", "")
 
-                if g_type in ("Shot Saved", "Saved to Post") or g_out in ("In Play Safe", "In Play Danger", "Touched Out", "Saved to Post"):
+                if g_type in ("Shot Saved", "Saved to Post", "Saved Twice"):
                     saves += 1
-                if g_type == "Goal Conceded":
-                    goals_conceded += 1
-                if g_type == "Penalty Saved":
+                elif g_type in ("Goal Conceded", "Penalty Conceded"):
+                    shot_goals_conceded += 1
+                elif g_type == "Penalty Saved":
                     penalties_saved += 1
-                if g_type == "Punch":
+                elif g_type == "Punch":
                     punches += 1
-                if g_type in ("Collected", "Claim"):
+                elif g_type in ("Collected", "Claim"):
                     claims += 1
-                if g_type == "Keeper Sweeper":
+                elif g_type == "Keeper Sweeper":
                     sweepers += 1
 
-            # Shots faced on target = saves + goals conceded
-            shots_faced = saves + goals_conceded
+            # Check own goals conceded by goalkeeper's team while goalkeeper was on the pitch
+            own_goals_conceded = len([
+                e for e in events
+                if e.get("period", 1) != 5
+                and e.get("type", {}).get("name") == "Own Goal Against"
+                and e.get("team", {}).get("id") == part.team_id
+                and (part.sub_in_minute is None or e.get("minute", 0) >= part.sub_in_minute)
+                and (part.sub_out_minute is None or e.get("minute", 0) <= part.sub_out_minute)
+            ])
+            goals_conceded = shot_goals_conceded + own_goals_conceded
+
+            # Opponent shots on target faced = saves + shot goals conceded
+            shots_faced = saves + shot_goals_conceded
             save_pct = round((saves / shots_faced) * 100.0, 1) if shots_faced > 0 else 0.0
 
             # GK pass distribution
@@ -598,9 +608,19 @@ class PlayerAnalyticsService:
 
             gk_stats = PlayerGoalkeeperStats(
                 saves=build_metric("saves", "Saves Made", saves, "saves", methodology="Shots on target stopped / saved by goalkeeper"),
-                goals_conceded=build_metric("goals_conceded", "Goals Conceded", goals_conceded, "goals", methodology="Goals conceded while goalkeeper was on the pitch"),
-                shots_faced_on_target=build_metric("shots_faced_on_target", "Shots Faced on Target", shots_faced, "shots", methodology="Total shots on target faced (Saves + Goals Conceded)"),
-                save_percentage=build_metric("save_percentage", "Save Percentage", save_pct if shots_faced > 0 else None, "%", numerator=saves, denominator=shots_faced, status=MetricStatus.AVAILABLE if shots_faced > 0 else MetricStatus.INSUFFICIENT_DATA, methodology="(Saves / Shots Faced on Target) * 100"),
+                goals_conceded=build_metric("goals_conceded", "Goals Conceded", goals_conceded, "goals", methodology="Goals conceded while goalkeeper was on pitch (open play, penalties, and own goals)"),
+                shots_faced_on_target=build_metric("shots_faced_on_target", "Shots Faced on Target", shots_faced, "shots", methodology="Opponent shots on target faced (Saves + Opponent Shot Goals)"),
+                save_percentage=build_metric(
+                    "save_percentage",
+                    "Save Percentage",
+                    save_pct if shots_faced > 0 else None,
+                    "%",
+                    numerator=saves,
+                    denominator=shots_faced,
+                    status=MetricStatus.AVAILABLE if shots_faced > 0 else MetricStatus.INSUFFICIENT_DATA,
+                    methodology="(Saves / Opponent Shots Faced on Target) * 100",
+                    notes="No opponent shots on target faced" if shots_faced == 0 else None,
+                ),
                 penalties_saved=build_metric("penalties_saved", "Penalties Saved", penalties_saved, "saves", methodology="Penalty kicks saved during regular and extra time"),
                 punches=build_metric("punches", "Punches", punches, "punches", methodology="Aerial ball clearances executed via punching"),
                 claims=build_metric("claims", "Claims & Catches", claims, "claims", methodology="Crosses and aerial balls securely collected"),
@@ -776,9 +796,45 @@ class PlayerAnalyticsService:
             r_acc_1, r_acc_2 = norm(s1_acc, s2_acc, 100.0)
 
             radar_metrics = [
-                {"metric": "Save %", "label": "Save %", "p1": r_sp_1, "p2": r_sp_2, "raw1": s1_save_pct, "raw2": s2_save_pct},
-                {"metric": "Saves", "label": "Saves Made", "p1": r_sv_1, "p2": r_sv_2, "raw1": s1_saves, "raw2": s2_saves},
-                {"metric": "Pass Acc", "label": "Pass Accuracy", "p1": r_acc_1, "p2": r_acc_2, "raw1": s1_acc, "raw2": s2_acc},
+                {
+                    "metric": "Save %",
+                    "label": "Save %",
+                    "player_1_norm": r_sp_1,
+                    "player_2_norm": r_sp_2,
+                    "player_1_raw": s1_save_pct,
+                    "player_2_raw": s2_save_pct,
+                    "p1": r_sp_1,
+                    "p2": r_sp_2,
+                    "raw1": s1_save_pct,
+                    "raw2": s2_save_pct,
+                    "unit": "%",
+                },
+                {
+                    "metric": "Saves",
+                    "label": "Saves Made",
+                    "player_1_norm": r_sv_1,
+                    "player_2_norm": r_sv_2,
+                    "player_1_raw": s1_saves,
+                    "player_2_raw": s2_saves,
+                    "p1": r_sv_1,
+                    "p2": r_sv_2,
+                    "raw1": s1_saves,
+                    "raw2": s2_saves,
+                    "unit": "saves",
+                },
+                {
+                    "metric": "Pass Acc",
+                    "label": "Pass Accuracy",
+                    "player_1_norm": r_acc_1,
+                    "player_2_norm": r_acc_2,
+                    "player_1_raw": s1_acc,
+                    "player_2_raw": s2_acc,
+                    "p1": r_acc_1,
+                    "p2": r_acc_2,
+                    "raw1": s1_acc,
+                    "raw2": s2_acc,
+                    "unit": "%",
+                },
             ]
         else:
             # Outfield players radar
@@ -815,14 +871,110 @@ class PlayerAnalyticsService:
             r_xg_1, r_xg_2 = norm(p1_xg, p2_xg, 0.8)
 
             radar_metrics = [
-                {"metric": "Pass Acc", "label": "Pass Accuracy %", "p1": r_acc_1, "p2": r_acc_2, "raw1": p1_acc, "raw2": p2_acc},
-                {"metric": "Pass Vol", "label": "Completed Passes", "p1": r_pass_1, "p2": r_pass_2, "raw1": p1_pass, "raw2": p2_pass},
-                {"metric": "Prog Passes", "label": "Prog. Passes", "p1": r_prog_1, "p2": r_prog_2, "raw1": p1_prog, "raw2": p2_prog},
-                {"metric": "Key Passes", "label": "Key Passes", "p1": r_key_1, "p2": r_key_2, "raw1": p1_key, "raw2": p2_key},
-                {"metric": "xG Threat", "label": "xG Threat", "p1": r_xg_1, "p2": r_xg_2, "raw1": round(p1_xg, 2), "raw2": round(p2_xg, 2)},
-                {"metric": "Tackles", "label": "Tackles Won", "p1": r_tkl_1, "p2": r_tkl_2, "raw1": p1_tkl, "raw2": p2_tkl},
-                {"metric": "Intercepts", "label": "Interceptions", "p1": r_int_1, "p2": r_int_2, "raw1": p1_int, "raw2": p2_int},
-                {"metric": "Recoveries", "label": "Ball Recoveries", "p1": r_rec_1, "p2": r_rec_2, "raw1": p1_rec, "raw2": p2_rec},
+                {
+                    "metric": "Pass Acc",
+                    "label": "Pass Accuracy %",
+                    "player_1_norm": r_acc_1,
+                    "player_2_norm": r_acc_2,
+                    "player_1_raw": p1_acc,
+                    "player_2_raw": p2_acc,
+                    "p1": r_acc_1,
+                    "p2": r_acc_2,
+                    "raw1": p1_acc,
+                    "raw2": p2_acc,
+                    "unit": "%",
+                },
+                {
+                    "metric": "Pass Vol",
+                    "label": "Completed Passes",
+                    "player_1_norm": r_pass_1,
+                    "player_2_norm": r_pass_2,
+                    "player_1_raw": p1_pass,
+                    "player_2_raw": p2_pass,
+                    "p1": r_pass_1,
+                    "p2": r_pass_2,
+                    "raw1": p1_pass,
+                    "raw2": p2_pass,
+                    "unit": "passes",
+                },
+                {
+                    "metric": "Prog Passes",
+                    "label": "Prog. Passes",
+                    "player_1_norm": r_prog_1,
+                    "player_2_norm": r_prog_2,
+                    "player_1_raw": p1_prog,
+                    "player_2_raw": p2_prog,
+                    "p1": r_prog_1,
+                    "p2": r_prog_2,
+                    "raw1": p1_prog,
+                    "raw2": p2_prog,
+                    "unit": "passes",
+                },
+                {
+                    "metric": "Key Passes",
+                    "label": "Key Passes",
+                    "player_1_norm": r_key_1,
+                    "player_2_norm": r_key_2,
+                    "player_1_raw": p1_key,
+                    "player_2_raw": p2_key,
+                    "p1": r_key_1,
+                    "p2": r_key_2,
+                    "raw1": p1_key,
+                    "raw2": p2_key,
+                    "unit": "passes",
+                },
+                {
+                    "metric": "xG Threat",
+                    "label": "xG Threat",
+                    "player_1_norm": r_xg_1,
+                    "player_2_norm": r_xg_2,
+                    "player_1_raw": round(p1_xg, 2),
+                    "player_2_raw": round(p2_xg, 2),
+                    "p1": r_xg_1,
+                    "p2": r_xg_2,
+                    "raw1": round(p1_xg, 2),
+                    "raw2": round(p2_xg, 2),
+                    "unit": "xG",
+                },
+                {
+                    "metric": "Tackles",
+                    "label": "Tackles Won",
+                    "player_1_norm": r_tkl_1,
+                    "player_2_norm": r_tkl_2,
+                    "player_1_raw": p1_tkl,
+                    "player_2_raw": p2_tkl,
+                    "p1": r_tkl_1,
+                    "p2": r_tkl_2,
+                    "raw1": p1_tkl,
+                    "raw2": p2_tkl,
+                    "unit": "tackles",
+                },
+                {
+                    "metric": "Intercepts",
+                    "label": "Interceptions",
+                    "player_1_norm": r_int_1,
+                    "player_2_norm": r_int_2,
+                    "player_1_raw": p1_int,
+                    "player_2_raw": p2_int,
+                    "p1": r_int_1,
+                    "p2": r_int_2,
+                    "raw1": p1_int,
+                    "raw2": p2_int,
+                    "unit": "interceptions",
+                },
+                {
+                    "metric": "Recoveries",
+                    "label": "Ball Recoveries",
+                    "player_1_norm": r_rec_1,
+                    "player_2_norm": r_rec_2,
+                    "player_1_raw": p1_rec,
+                    "player_2_raw": p2_rec,
+                    "p1": r_rec_1,
+                    "p2": r_rec_2,
+                    "raw1": p1_rec,
+                    "raw2": p2_rec,
+                    "unit": "recoveries",
+                },
             ]
 
         metadata = {

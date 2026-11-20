@@ -340,6 +340,7 @@ describe('PlayerAnalyticsPage Integration Suite', () => {
       cell_width: 10,
       cell_height: 10,
       cells: [],
+      metadata: {},
     });
   });
 

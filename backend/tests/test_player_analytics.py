@@ -129,9 +129,35 @@ class TestPlayerAnalyticsService(unittest.TestCase):
         self.assertEqual(p_stats.participation.role, PlayerRole.GOALKEEPER)
 
         gk = p_stats.goalkeeping
+        self.assertEqual(gk.saves.value, 0.0)  # Canada had 0 shots on target
+        self.assertEqual(gk.goals_conceded.value, 1.0)  # Aguerd own goal at 39:50
+        self.assertEqual(gk.punches.value, 1.0)
+        self.assertEqual(gk.keeper_sweeper_actions.value, 1.0)
+        self.assertEqual(gk.save_percentage.status, MetricStatus.INSUFFICIENT_DATA)
         self.assertIsNotNone(gk.distribution_passes.value)
         self.assertGreater(gk.distribution_passes.value, 0.0)
         self.assertIsNotNone(gk.distribution_accuracy.value)
+
+    def test_goalkeeper_world_cup_final_reconciliation(self):
+        """Verify goalkeeper saves and goals conceded reconciliation in Argentina vs France."""
+        # Martinez (ARG): 6909, Lloris (FRA): 3099
+        martinez = player_analytics_service.get_player_analytics(self.MATCH_ID_FINAL, 6909).goalkeeping
+        lloris = player_analytics_service.get_player_analytics(self.MATCH_ID_FINAL, 3099).goalkeeping
+
+        self.assertIsNotNone(martinez)
+        self.assertIsNotNone(lloris)
+
+        # Martinez: 2 saves, 3 goals conceded (2 penalty, 1 open play) -> 5 shots on target faced
+        self.assertEqual(martinez.saves.value, 2.0)
+        self.assertEqual(martinez.goals_conceded.value, 3.0)
+        self.assertEqual(martinez.shots_faced_on_target.value, 5.0)
+        self.assertEqual(martinez.save_percentage.value, 40.0)
+
+        # Lloris: 7 saves, 3 goals conceded (1 penalty, 2 open play) -> 10 shots on target faced
+        self.assertEqual(lloris.saves.value, 7.0)
+        self.assertEqual(lloris.goals_conceded.value, 3.0)
+        self.assertEqual(lloris.shots_faced_on_target.value, 10.0)
+        self.assertEqual(lloris.save_percentage.value, 70.0)
 
     def test_per_90_statistics_scaling(self):
         """Verify per-90 statistics calculation and reliability threshold."""
