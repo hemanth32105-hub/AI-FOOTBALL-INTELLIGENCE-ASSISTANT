@@ -14,6 +14,10 @@ import type {
   PassingNetworkOut,
   TacticalFormationsOut,
   EventDistributionOut,
+  MatchPlayerListOut,
+  PlayerAnalyticsOut,
+  PlayerRatingOut,
+  PlayerComparisonOut,
 } from '../types/api';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
@@ -257,6 +261,63 @@ export async function getEventDistribution(
 ): Promise<EventDistributionOut> {
   const response = await apiClient.get<EventDistributionOut>(`/matches/${matchId}/tactical/event-distribution`, {
     params: { period },
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Retrieve full roster and participation telemetry for all players in a match
+ */
+export async function getMatchPlayers(
+  matchId: number,
+  signal?: AbortSignal
+): Promise<MatchPlayerListOut> {
+  const response = await apiClient.get<MatchPlayerListOut>(`/matches/${matchId}/players`, {
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Retrieve comprehensive individual player analytics profile
+ */
+export async function getPlayerAnalytics(
+  matchId: number,
+  playerId: number,
+  signal?: AbortSignal
+): Promise<PlayerAnalyticsOut> {
+  const response = await apiClient.get<PlayerAnalyticsOut>(`/matches/${matchId}/players/${playerId}/analytics`, {
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Retrieve deterministic role-weighted player rating
+ */
+export async function getPlayerRating(
+  matchId: number,
+  playerId: number,
+  signal?: AbortSignal
+): Promise<PlayerRatingOut> {
+  const response = await apiClient.get<PlayerRatingOut>(`/matches/${matchId}/players/${playerId}/rating`, {
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Perform head-to-head comparison between two players from the same match
+ */
+export async function comparePlayers(
+  matchId: number,
+  playerId1: number,
+  playerId2: number,
+  signal?: AbortSignal
+): Promise<PlayerComparisonOut> {
+  const response = await apiClient.get<PlayerComparisonOut>(`/matches/${matchId}/players/compare`, {
+    params: { player_id_1: playerId1, player_id_2: playerId2 },
     signal,
   });
   return response.data;

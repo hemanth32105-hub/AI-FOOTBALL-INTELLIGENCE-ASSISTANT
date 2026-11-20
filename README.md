@@ -32,7 +32,7 @@ This application interfaces with public football data provided by **StatsBomb Se
 1. **Match Centre** (`/match-centre`): Cascading competition/season/match selectors, scoreboard, match statistics (xG, passes, shots, cards, fouls, corners), team lineups (Starting XI, substitutes, positions), referee and stadium details, chronological key event timeline, and data availability audit.
 2. **Team Analytics** (`/team-analytics`): Comprehensive comparative analytical dashboard (attacking, passing, defending, discipline, territorial tilt, and advanced PPDA metrics) derived deterministically from StatsBomb event data with transparent mathematical provenance and zero mock values.
 3. **Tactical Visualizations** (`/tactical-viz` or `/tactical`): Interactive custom SVG pitch mapped to StatsBomb [0, 120] x [0, 80] continuous coordinates. Features interactive shot maps with xG-scaled markers, 2D deterministic event heatmaps (team and individual player), passing networks with volume-scaled edges and node pass accuracy, starting formations with Starting XI placement, and tactical event distribution comparisons.
-4. **Player Analytics** (`/player-analytics`): Player profile index, multi-attribute radar charts, shot maps with xG scaling, and spatial corridor touch heatmaps.
+4. **Player Analytics** (`/player-analytics` or `/players`): Comprehensive individual player analytics dashboard featuring dynamic squad rosters, deterministic 0–10 role-weighted performance ratings across 8 tactical profiles, role-adaptive KPI overview cards, detailed statistical panels (Attacking, Passing, Defending, Discipline, Goalkeeping), Per-90 normalized metrics with sample reliability evaluation, Recharts multi-axis radar charts, head-to-head player comparisons, and spatial action heatmaps.
 5. **Minute-by-Minute Analysis** (`/minute-analysis`): Granular 60s event chunking, dynamic match momentum waves, and substitution impact analysis.
 6. **AI Football Intelligence** (`/ai-intelligence`): Conversational tactical assistant, FIFA coaching curriculum retrieval, and automated post-match tactical critique reports.
 
@@ -46,8 +46,8 @@ This application interfaces with public football data provided by **StatsBomb Se
 - [x] **Phase 3: Match Centre & Centralized Context** (Completed)
 - [x] **Phase 4: Team Analytics** (Completed)
 - [x] **Phase 5: Tactical Visualizations** (Completed)
-- [ ] **Phase 6: Player Analytics** (Next)
-- [ ] **Phase 7: Minute-by-Minute Analysis**
+- [x] **Phase 6: Player Analytics** (Completed)
+- [ ] **Phase 7: Minute-by-Minute Analysis** (Next)
 - [ ] **Phase 8: AI Football Intelligence**
 - [ ] **Phase 9: Professional Match Reports**
 - [ ] **Phase 10: Final integration and testing**

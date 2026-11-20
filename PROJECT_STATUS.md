@@ -119,9 +119,30 @@ The entire platform is strictly dynamic and match-driven:
     - `GET /event-distribution`
   - Dedicated frontend page at `/tactical-viz` (and `/tactical`) consuming `useMatch()` with synchronous state invalidation, zero stale leakage, loading skeleton, error retry, and empty state.
   - Comprehensive automated test suite: 56 backend unit/integration/ASGI tests passing (including 12 new tactical tests), 22 frontend Vitest tests passing with 0 errors, production build passing with 0 errors in 1.04s.
-- [ ] **Phase 6: Player Analytics** (NEXT)
-  - Player profile benchmarks, Recharts multi-metric radar charts, shot maps with xG scaling, and spatial corridor touch heatmaps.
-- [ ] **Phase 7: Minute-by-Minute Analysis**
+- [x] **Phase 6: Player Analytics** (COMPLETED)
+  - Dedicated analytical calculation engine (`backend/app/services/player_analytics_service.py`), deterministic role-weighted rating engine (`backend/app/services/player_rating_service.py`), and dedicated API router (`backend/app/api/v1/players.py`).
+  - Comprehensive Pydantic models for participation telemetry, statistical sections (Attacking, Passing, Defending, Discipline, Goalkeeping), Per-90 normalized stats, deterministic 0–10 ratings, and dual-player head-to-head comparisons (`backend/app/schemas/player_analytics.py`).
+  - Match Player Roster Extraction: Squad rosters for both teams, starter vs substitute participation classification, exact playing time computation (supporting nominal regulation 90-min matches, 120-min extra-time knockout games, and tactical substitutions).
+  - Deterministic Player Performance Rating Engine (0.0 to 10.0 scale, baseline 6.0): 8 tactical role profiles (Goalkeeper, Centre-Back, Full-Back, Defensive Midfielder, Central Midfielder, Attacking Midfielder, Winger, Striker), role-weighted component dimensions (Attacking, Passing, Defending, Progression, Discipline, Goalkeeping), positive & negative key contribution event factors (+/- delta score tracking), and transparent confidence classifications based on minutes played (High >=60m, Medium 30-59m, Partial 15-29m, Insufficient <15m).
+  - Per-90 Normalization Engine: Normalized rates for goals, assists, shots, xG, key passes, total passes, completed passes, tackles, interceptions, recoveries, and pressures, with explicit statistical sample reliability flags (minimum 15 minutes threshold).
+  - Head-to-Head Comparative Engine: Dual player comparison across identical or contrasting tactical roles, role compatibility assessment with contextual disparity notes, and normalized 0-100 radar metric dimensions for multi-axis radar visualization.
+  - Dedicated backend endpoints under `/api/matches/{match_id}/players/`:
+    - `GET /matches/{match_id}/players` (Squad rosters, positions, playing minutes, and event counts)
+    - `GET /matches/{match_id}/players/{player_id}/analytics` (Comprehensive single-player profile)
+    - `GET /matches/{match_id}/players/{player_id}/rating` (Isolated deterministic rating breakdown)
+    - `GET /matches/{match_id}/players/compare` (Dual player comparison & radar data)
+  - Modular frontend dashboard at `/player-analytics` (and `/players`) consuming `useMatch()`:
+    - Squad selector sidebar (`PlayerSelector.tsx`) with Home/Away team tabs, live search bar, and Starter vs Used Sub vs Bench groupings.
+    - Player profile header (`PlayerProfileHeader.tsx`) with jersey badge, position, role, playing time, actions count, and overall rating badge.
+    - Role-adaptive KPI overview cards (`PlayerOverviewCards.tsx`) adapting between outfield players (Goals, Assists, xG, Pass Acc %, Tackles, Rating) and goalkeepers (Saves, Conceded, Save %, Sweeper Actions, Distribution Acc, Rating).
+    - Detailed statistical sections (`PlayerStatisticalSections.tsx`) with tabbed category inspectors for Attacking, Passing, Defending, Discipline, and Goalkeeping.
+    - Performance rating breakdown card (`PlayerRatingCard.tsx`) displaying overall score, role-specific component bars, key positive/negative event contribution pills, and methodology documentation.
+    - Per-90 normalized table (`PlayerPer90Table.tsx`) with reliability sample badges and formula definitions.
+    - Recharts multi-axis radar chart & comparison view (`PlayerComparisonView.tsx`) with role compatibility indicators and side-by-side winning metric highlighting.
+    - Spatial action heatmap (`PlayerHeatmapWrapper.tsx`) displaying pitch action density across categories (All, Passes, Carries, Shots, Defensive).
+    - Synchronous state purge and async request cancellation (`AbortController`) on match switch to prevent stale data leakage.
+  - Automated test suite: 76 backend tests passing (including 16 new player analytics unit, integration, and ASGI tests), 30 frontend tests passing with 0 errors across 4 test suites, production build passing with 0 errors in 1.69s.
+- [ ] **Phase 7: Minute-by-Minute Analysis** (NEXT)
   - 60-second event chunking, dynamic match momentum wave algorithm, and substitution impact analysis.
 - [ ] **Phase 8: AI Football Intelligence**
   - Local Ollama connection (`llama2:latest` / `mistral:latest`), SentenceTransformers embedding generation, and FAISS vector retrieval on FIFA coaching guidelines.
