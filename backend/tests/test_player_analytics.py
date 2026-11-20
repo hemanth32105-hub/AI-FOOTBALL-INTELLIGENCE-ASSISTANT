@@ -217,6 +217,211 @@ class TestPlayerAnalyticsService(unittest.TestCase):
         self.assertTrue(cmp_out.is_compatible_roles)
         self.assertGreater(len(cmp_out.radar_metrics), 5)
 
+    # -------------------------------------------------------------------------
+    # TARGETED HARDENING AUDIT TESTS (CONFIDENCE & MISSING METRIC SEMANTICS)
+    # -------------------------------------------------------------------------
+
+    def test_player_90_mins_complete_event_data(self):
+        """1. A player with 90 minutes and complete event data achieves HIGH confidence."""
+        raw_stats = {
+            "goals": 0, "assists": 0, "xg": 0.05, "shots_on_target": 0, "shots_off_target": 1,
+            "key_passes": 1, "total_passes": 50, "completed_passes": 45, "progressive_passes": 3,
+            "through_balls": 0, "passes_into_final_third": 2, "successful_tackles": 3,
+            "interceptions": 2, "clearances": 4, "ball_recoveries": 6, "blocks": 1, "pressures": 15,
+            "aerial_duels_won": 2, "successful_carries": 8, "progressive_carries": 3, "switches": 1,
+            "passes_into_penalty_area": 0, "fouls_committed": 1, "yellow_cards": 0, "total_dismissals": 0,
+            "penalties_conceded": 0,
+        }
+        rating = player_rating_service.calculate_rating(
+            player_id=101,
+            player_name="Test Defender",
+            role=PlayerRole.CENTRE_BACK,
+            minutes_played=90,
+            raw_stats=raw_stats,
+            event_data_complete=True,
+        )
+        self.assertEqual(rating.confidence, RatingConfidence.HIGH)
+        self.assertEqual(rating.status, MetricStatus.AVAILABLE)
+        self.assertIsNotNone(rating.overall_rating)
+        self.assertGreaterEqual(rating.overall_rating, 6.0)
+        self.assertIsNone(rating.limitations)
+
+    def test_player_90_mins_incomplete_event_data(self):
+        """2. A player with 90 minutes and incomplete event data is capped at PARTIAL confidence."""
+        raw_stats = {
+            "goals": 0, "assists": 0, "xg": 0.0, "shots_on_target": 0, "shots_off_target": 0,
+            "key_passes": 0, "total_passes": 20, "completed_passes": 18, "progressive_passes": 1,
+            "through_balls": 0, "passes_into_final_third": 1, "successful_tackles": 1,
+            "interceptions": 1, "clearances": 2, "ball_recoveries": 3, "blocks": 0, "pressures": 5,
+            "aerial_duels_won": 1, "successful_carries": 2, "progressive_carries": 1, "switches": 0,
+            "passes_into_penalty_area": 0, "fouls_committed": 0, "yellow_cards": 0, "total_dismissals": 0,
+            "penalties_conceded": 0,
+        }
+        rating = player_rating_service.calculate_rating(
+            player_id=102,
+            player_name="Test Midfielder",
+            role=PlayerRole.CENTRAL_MIDFIELDER,
+            minutes_played=90,
+            raw_stats=raw_stats,
+            event_data_complete=False,
+        )
+        self.assertEqual(rating.confidence, RatingConfidence.PARTIAL)
+        self.assertEqual(rating.status, MetricStatus.PARTIAL)
+        self.assertIn("incomplete", rating.limitations.lower())
+
+    def test_player_with_genuinely_zero_tackles(self):
+        """3. A player with genuinely zero tackles retains AVAILABLE status and 0.0 value."""
+        raw_stats = {
+            "goals": 0, "assists": 0, "xg": 0.0, "shots_on_target": 0, "shots_off_target": 0,
+            "key_passes": 0, "total_passes": 30, "completed_passes": 25, "progressive_passes": 2,
+            "through_balls": 0, "passes_into_final_third": 0, "successful_tackles": 0,
+            "interceptions": 2, "clearances": 3, "ball_recoveries": 4, "blocks": 1, "pressures": 8,
+            "aerial_duels_won": 1, "successful_carries": 4, "progressive_carries": 1, "switches": 0,
+            "passes_into_penalty_area": 0, "fouls_committed": 0, "yellow_cards": 0, "total_dismissals": 0,
+            "penalties_conceded": 0,
+        }
+        rating = player_rating_service.calculate_rating(
+            player_id=103,
+            player_name="Zero Tackles Player",
+            role=PlayerRole.FULL_BACK,
+            minutes_played=90,
+            raw_stats=raw_stats,
+            event_data_complete=True,
+        )
+        def_comp = next(c for c in rating.components if c.name == "Defending")
+        self.assertEqual(def_comp.status, MetricStatus.AVAILABLE)
+        self.assertEqual(rating.confidence, RatingConfidence.HIGH)
+
+    def test_player_with_unavailable_tackle_metric(self):
+        """4. A player whose tackle metric is unavailable (None) causes PARTIAL component status."""
+        raw_stats = {
+            "goals": 0, "assists": 0, "xg": 0.0, "shots_on_target": 0, "shots_off_target": 0,
+            "key_passes": 0, "total_passes": 30, "completed_passes": 25, "progressive_passes": 2,
+            "through_balls": 0, "passes_into_final_third": 0, "successful_tackles": None,  # UNAVAILABLE
+            "interceptions": 2, "clearances": 3, "ball_recoveries": 4, "blocks": 1, "pressures": 8,
+            "aerial_duels_won": 1, "successful_carries": 4, "progressive_carries": 1, "switches": 0,
+            "passes_into_penalty_area": 0, "fouls_committed": 0, "yellow_cards": 0, "total_dismissals": 0,
+            "penalties_conceded": 0,
+        }
+        rating = player_rating_service.calculate_rating(
+            player_id=104,
+            player_name="Missing Tackle Player",
+            role=PlayerRole.CENTRE_BACK,
+            minutes_played=90,
+            raw_stats=raw_stats,
+            event_data_complete=True,
+        )
+        def_comp = next(c for c in rating.components if c.name == "Defending")
+        self.assertEqual(def_comp.status, MetricStatus.PARTIAL)
+        self.assertIn("Partial defending", def_comp.notes)
+
+    def test_player_with_unavailable_role_irrelevant_metrics(self):
+        """5. A player with unavailable role-irrelevant metrics (e.g. GK stats for a Striker) is not penalized."""
+        raw_stats = {
+            "goals": 1, "assists": 0, "xg": 0.35, "shots_on_target": 2, "shots_off_target": 1,
+            "key_passes": 1, "total_passes": 20, "completed_passes": 16, "progressive_passes": 1,
+            "through_balls": 0, "passes_into_final_third": 1, "successful_tackles": 0,
+            "interceptions": 0, "clearances": 0, "ball_recoveries": 2, "blocks": 0, "pressures": 6,
+            "aerial_duels_won": 1, "successful_carries": 5, "progressive_carries": 2, "switches": 0,
+            "passes_into_penalty_area": 1, "fouls_committed": 1, "yellow_cards": 0, "total_dismissals": 0,
+            "penalties_conceded": 0,
+            # Goalkeeping metrics completely unavailable (None)
+            "saves": None, "goals_conceded": None, "penalties_saved": None,
+            "claims": None, "punches": None, "keeper_sweeper_actions": None,
+        }
+        rating = player_rating_service.calculate_rating(
+            player_id=105,
+            player_name="Test Striker",
+            role=PlayerRole.STRIKER,
+            minutes_played=90,
+            raw_stats=raw_stats,
+            event_data_complete=True,
+        )
+        # Striker should still achieve HIGH confidence and AVAILABLE status
+        self.assertEqual(rating.confidence, RatingConfidence.HIGH)
+        self.assertEqual(rating.status, MetricStatus.AVAILABLE)
+        self.assertGreater(rating.overall_rating, 6.5)
+
+    def test_player_with_partial_metric_availability(self):
+        """6. A player with partial metric availability across role components has PARTIAL status."""
+        raw_stats = {
+            "goals": None, "assists": None, "xg": None, "shots_on_target": None, "shots_off_target": None,
+            "key_passes": None,  # Attacking completely missing (minor component for CB, weight 0.05)
+            "total_passes": 40, "completed_passes": 35, "progressive_passes": 2,
+            "through_balls": 0, "passes_into_final_third": 1, "successful_tackles": 2,
+            "interceptions": 2, "clearances": 5, "ball_recoveries": 4, "blocks": 1, "pressures": 10,
+            "aerial_duels_won": 2, "successful_carries": 3, "progressive_carries": 1, "switches": 1,
+            "passes_into_penalty_area": 0, "fouls_committed": 0, "yellow_cards": 0, "total_dismissals": 0,
+            "penalties_conceded": 0,
+        }
+        rating = player_rating_service.calculate_rating(
+            player_id=106,
+            player_name="Partial CB",
+            role=PlayerRole.CENTRE_BACK,
+            minutes_played=90,
+            raw_stats=raw_stats,
+            event_data_complete=True,
+        )
+        self.assertEqual(rating.status, MetricStatus.PARTIAL)
+        self.assertIsNotNone(rating.overall_rating)
+        att_comp = next(c for c in rating.components if c.name == "Attacking")
+        self.assertEqual(att_comp.status, MetricStatus.NOT_PROVIDED)
+
+    def test_unused_substitute_remains_not_provided(self):
+        """7. An unused substitute remains NOT_PROVIDED with no rating and INSUFFICIENT confidence."""
+        rating = player_rating_service.calculate_rating(
+            player_id=107,
+            player_name="Unused Sub",
+            role=PlayerRole.STRIKER,
+            minutes_played=0,
+            raw_stats={},
+            event_data_complete=True,
+        )
+        self.assertIsNone(rating.overall_rating)
+        self.assertEqual(rating.status, MetricStatus.NOT_PROVIDED)
+        self.assertEqual(rating.confidence, RatingConfidence.INSUFFICIENT)
+
+    def test_radar_comparison_unavailable_values_handled(self):
+        """8. Correct handling of unavailable values vs actual zero values in radar comparisons."""
+        # In CAN vs MAR (3857276): Bounou faced 0 shots on target -> save_percentage is INSUFFICIENT_DATA (None)
+        # Borjan faced 2 shots on target and saved 0 -> save_percentage is 0.0 (AVAILABLE)
+        comp = player_analytics_service.compare_players(self.MATCH_ID_WORLD_CUP, self.BOUNOU_ID, 15958)
+        self.assertIn("radar_metrics", comp.__dict__)
+        save_pct_metric = next(m for m in comp.radar_metrics if m["metric"] == "Save %")
+        # Player 1 (Bounou): raw value should be None, status INSUFFICIENT_DATA
+        self.assertIsNone(save_pct_metric["player_1_raw"])
+        self.assertEqual(save_pct_metric["player_1_status"], MetricStatus.INSUFFICIENT_DATA.value)
+        # Player 2 (Borjan): raw value should be 0.0, status AVAILABLE (genuine zero)
+        self.assertEqual(save_pct_metric["player_2_raw"], 0.0)
+        self.assertEqual(save_pct_metric["player_2_status"], MetricStatus.AVAILABLE.value)
+
+    def test_rating_determinism(self):
+        """9. Deterministic rating calculation yields bitwise identical outputs across runs."""
+        p_stats1 = player_analytics_service.get_player_analytics(self.MATCH_ID_WORLD_CUP, self.ZIYECH_ID)
+        p_stats2 = player_analytics_service.get_player_analytics(self.MATCH_ID_WORLD_CUP, self.ZIYECH_ID)
+        self.assertEqual(p_stats1.rating.overall_rating, p_stats2.rating.overall_rating)
+        self.assertEqual(len(p_stats1.rating.components), len(p_stats2.rating.components))
+        for c1, c2 in zip(p_stats1.rating.components, p_stats2.rating.components):
+            self.assertEqual(c1.score, c2.score)
+            self.assertEqual(c1.weighted_score, c2.weighted_score)
+
+    def test_regression_goalkeeper_and_outfield_calculations(self):
+        """10. Regression test verifying goalkeeper and outfield player calculations on live World Cup fixtures."""
+        # Outfield: Hakim Ziyech in Match 3857276
+        ziyech = player_analytics_service.get_player_analytics(self.MATCH_ID_WORLD_CUP, self.ZIYECH_ID)
+        self.assertEqual(ziyech.attacking.goals.value, 1.0)
+        self.assertEqual(ziyech.attacking.shots_on_target.value, 1.0)
+        self.assertAlmostEqual(ziyech.attacking.xg.value, 0.047, places=2)
+        self.assertEqual(ziyech.rating.confidence, RatingConfidence.HIGH)
+        self.assertEqual(ziyech.rating.status, MetricStatus.AVAILABLE)
+
+        # Goalkeeper: Hugo Lloris in World Cup Final 3869685
+        lloris = player_analytics_service.get_player_analytics(self.MATCH_ID_FINAL, 3099).goalkeeping
+        self.assertEqual(lloris.saves.value, 7.0)
+        self.assertEqual(lloris.goals_conceded.value, 3.0)
+        self.assertEqual(lloris.shots_faced_on_target.value, 10.0)
+        self.assertEqual(lloris.save_percentage.value, 70.0)
+
 
 class TestPlayerAPIEndpoints(unittest.TestCase):
     """

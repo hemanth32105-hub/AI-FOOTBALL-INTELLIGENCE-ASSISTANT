@@ -239,11 +239,31 @@ class PlayerAnalyticsService:
             metadata=metadata,
         )
 
+    def check_event_feed_completeness(self, events: List[Dict[str, Any]]) -> Tuple[bool, str]:
+        """Verify whether match event feed contains full period boundaries and event density."""
+        if not events or len(events) < 50:
+            return False, "Event feed is empty or severely truncated (< 50 events)"
+
+        periods_present = set(e.get("period", 1) for e in events if "period" in e)
+        if 1 not in periods_present or 2 not in periods_present:
+            return False, "Event feed is missing regular match periods (Period 1 or 2)"
+
+        half_ends = [e for e in events if e.get("type", {}).get("name") == "Half End"]
+        if len(half_ends) < 2:
+            return False, "Event feed is missing half-time or full-time whistle events"
+
+        return True, "Event feed is complete with verified period boundaries"
+
     # =========================================================================
     # 2. INDIVIDUAL PLAYER ANALYTICS PROFILE
     # =========================================================================
 
-    def get_player_analytics(self, match_id: int, player_id: int) -> PlayerAnalyticsOut:
+    def get_player_analytics(
+        self,
+        match_id: int,
+        player_id: int,
+        events_complete: Optional[bool] = None,
+    ) -> PlayerAnalyticsOut:
         """
         Compute complete, deterministic player analytics profile across attacking,
         passing, defensive, discipline, goalkeeper, and per-90 metrics.
@@ -256,6 +276,8 @@ class PlayerAnalyticsService:
             raise StatsBombResourceNotFoundError(f"Player ID {player_id} was not found in match {match_id} rosters.")
 
         events = self.event_service.get_raw_events(match_id)
+        feed_complete, feed_reason = self.check_event_feed_completeness(events)
+        is_complete = events_complete if events_complete is not None else feed_complete
         mins = part.minutes_played
 
         # Collect player events (excluding Period 5 shootout from normal metrics)
@@ -337,9 +359,9 @@ class PlayerAnalyticsService:
         succ_crosses = len([e for e in p_events if e.get("type", {}).get("name") == "Pass" and e.get("pass", {}).get("cross") and not e.get("pass", {}).get("outcome")])
         through_balls = len([e for e in p_events if e.get("type", {}).get("name") == "Pass" and e.get("pass", {}).get("through_ball")])
 
-        xg_per_shot = round(total_xg / total_shots, 3) if total_shots > 0 else 0.0
-        conversion = round((goals / total_shots) * 100.0, 1) if total_shots > 0 else 0.0
-        accuracy = round((shots_on_target / total_shots) * 100.0, 1) if total_shots > 0 else 0.0
+        xg_per_shot = round(total_xg / total_shots, 3) if total_shots > 0 else None
+        conversion = round((goals / total_shots) * 100.0, 1) if total_shots > 0 else None
+        accuracy = round((shots_on_target / total_shots) * 100.0, 1) if total_shots > 0 else None
         goals_diff = round(goals - total_xg, 2)
 
         attacking_stats = PlayerAttackingStats(
@@ -352,10 +374,31 @@ class PlayerAnalyticsService:
             shots_off_target=build_metric("shots_off_target", "Shots off Target", shots_off_target, "shots", methodology="Shots off target, wayward, or against post"),
             blocked_shots=build_metric("blocked_shots", "Blocked Shots", blocked_shots, "shots", methodology="Shots blocked by opposing outfield defenders"),
             xg=build_metric("xg", "Expected Goals (xG)", round(total_xg, 3), "xG", methodology="Cumulative StatsBomb Expected Goals across shot attempts"),
-            xg_per_shot=build_metric("xg_per_shot", "xG per Shot", xg_per_shot, "xG/shot", numerator=round(total_xg, 3), denominator=total_shots, methodology="Total xG / Total Shots"),
+            xg_per_shot=build_metric(
+                "xg_per_shot", "xG per Shot", xg_per_shot, "xG/shot",
+                numerator=round(total_xg, 3) if total_shots > 0 else None,
+                denominator=total_shots if total_shots > 0 else None,
+                status=MetricStatus.AVAILABLE if total_shots > 0 else MetricStatus.INSUFFICIENT_DATA,
+                methodology="Total xG / Total Shots",
+                notes=None if total_shots > 0 else "No shot attempts recorded; xG per shot undefined",
+            ),
             goals_minus_xg=build_metric("goals_minus_xg", "Goals minus xG", goals_diff, "goals", methodology="Actual goals scored minus expected goals (finishing over/underperformance)"),
-            shot_conversion_rate=build_metric("shot_conversion_rate", "Shot Conversion Rate", conversion, "%", numerator=goals, denominator=total_shots, methodology="(Goals / Shots) * 100"),
-            shot_accuracy_rate=build_metric("shot_accuracy_rate", "Shot Accuracy Rate", accuracy, "%", numerator=shots_on_target, denominator=total_shots, methodology="(Shots on Target / Total Shots) * 100"),
+            shot_conversion_rate=build_metric(
+                "shot_conversion_rate", "Shot Conversion Rate", conversion, "%",
+                numerator=goals if total_shots > 0 else None,
+                denominator=total_shots if total_shots > 0 else None,
+                status=MetricStatus.AVAILABLE if total_shots > 0 else MetricStatus.INSUFFICIENT_DATA,
+                methodology="(Goals / Shots) * 100",
+                notes=None if total_shots > 0 else "No shot attempts recorded; conversion rate undefined",
+            ),
+            shot_accuracy_rate=build_metric(
+                "shot_accuracy_rate", "Shot Accuracy Rate", accuracy, "%",
+                numerator=shots_on_target if total_shots > 0 else None,
+                denominator=total_shots if total_shots > 0 else None,
+                status=MetricStatus.AVAILABLE if total_shots > 0 else MetricStatus.INSUFFICIENT_DATA,
+                methodology="(Shots on Target / Total Shots) * 100",
+                notes=None if total_shots > 0 else "No shot attempts recorded; accuracy rate undefined",
+            ),
             key_passes=build_metric("key_passes", "Key Passes", key_passes, "passes", methodology="Passes leading directly to a shot attempt (pass.shot_assist)"),
             successful_carries=build_metric("successful_carries", "Successful Carries", successful_carries, "carries", methodology="Total controlled ball carries completed"),
             progressive_carries=build_metric("progressive_carries", "Progressive Carries", progressive_carries, "carries", methodology="Carries advancing ball >= 10 units toward opponent goal center"),
@@ -417,13 +460,20 @@ class PlayerAnalyticsService:
                 switches += 1
 
         incomplete_passes = total_passes - completed_passes
-        pass_acc = round((completed_passes / total_passes) * 100.0, 1) if total_passes > 0 else 0.0
+        pass_acc = round((completed_passes / total_passes) * 100.0, 1) if total_passes > 0 else None
 
         passing_stats = PlayerPassingStats(
             total_passes=build_metric("total_passes", "Total Passes", total_passes, "passes", methodology="Total pass attempts"),
             completed_passes=build_metric("completed_passes", "Completed Passes", completed_passes, "passes", methodology="Passes successfully received by teammate"),
             incomplete_passes=build_metric("incomplete_passes", "Incomplete Passes", incomplete_passes, "passes", methodology="Passes intercepted, blocked, or out of play"),
-            pass_completion_rate=build_metric("pass_completion_rate", "Pass Completion Rate", pass_acc, "%", numerator=completed_passes, denominator=total_passes, methodology="(Completed Passes / Total Passes) * 100"),
+            pass_completion_rate=build_metric(
+                "pass_completion_rate", "Pass Completion Rate", pass_acc, "%",
+                numerator=completed_passes if total_passes > 0 else None,
+                denominator=total_passes if total_passes > 0 else None,
+                status=MetricStatus.AVAILABLE if total_passes > 0 else MetricStatus.INSUFFICIENT_DATA,
+                methodology="(Completed Passes / Total Passes) * 100",
+                notes=None if total_passes > 0 else "No pass attempts recorded; completion rate undefined",
+            ),
             key_passes=build_metric("key_passes", "Key Passes", key_passes, "passes", methodology="Passes directly setting up a shot attempt"),
             progressive_passes=build_metric("progressive_passes", "Progressive Passes", prog_passes, "passes", methodology="Completed passes advancing >= 10 units toward opponent goal"),
             forward_passes=build_metric("forward_passes", "Forward Passes", forward_passes, "passes", methodology="Passes directed toward opponent endline"),
@@ -490,7 +540,7 @@ class PlayerAnalyticsService:
                     counterpressures += 1
 
         fouls_comm = len([e for e in p_events if e.get("type", {}).get("name") == "Foul Committed"])
-        aerial_win_pct = round((aerial_won / aerial_contested) * 100.0, 1) if aerial_contested > 0 else 0.0
+        aerial_win_pct = round((aerial_won / aerial_contested) * 100.0, 1) if aerial_contested > 0 else None
 
         defensive_stats = PlayerDefensiveStats(
             tackles=build_metric("tackles", "Tackles Attempted", tackles, "tackles", methodology="Defensive challenge tackles attempted"),
@@ -506,7 +556,14 @@ class PlayerAnalyticsService:
             ground_duels_won=build_metric("ground_duels_won", "Ground Duels Won", ground_won, "duels", methodology="Ground duels won by player"),
             aerial_duels_contested=build_metric("aerial_duels_contested", "Aerial Duels Contested", aerial_contested, "duels", methodology="Contested airborne aerial challenges"),
             aerial_duels_won=build_metric("aerial_duels_won", "Aerial Duels Won", aerial_won, "duels", methodology="Aerial challenges won by player"),
-            aerial_duel_win_rate=build_metric("aerial_duel_win_rate", "Aerial Duel Win Rate", aerial_win_pct, "%", numerator=aerial_won, denominator=aerial_contested, methodology="(Aerials Won / Aerials Contested) * 100"),
+            aerial_duel_win_rate=build_metric(
+                "aerial_duel_win_rate", "Aerial Duel Win Rate", aerial_win_pct, "%",
+                numerator=aerial_won if aerial_contested > 0 else None,
+                denominator=aerial_contested if aerial_contested > 0 else None,
+                status=MetricStatus.AVAILABLE if aerial_contested > 0 else MetricStatus.INSUFFICIENT_DATA,
+                methodology="(Aerials Won / Aerials Contested) * 100",
+                notes=None if aerial_contested > 0 else "No aerial duels contested; win rate undefined",
+            ),
         )
 
         # ---------------------------------------------------------------------
@@ -604,7 +661,7 @@ class PlayerAnalyticsService:
             gk_passes = [e for e in p_events if e.get("type", {}).get("name") == "Pass"]
             gk_pass_count = len(gk_passes)
             gk_pass_comp = len([e for e in gk_passes if not e.get("pass", {}).get("outcome")])
-            gk_pass_acc = round((gk_pass_comp / gk_pass_count) * 100.0, 1) if gk_pass_count > 0 else 0.0
+            gk_pass_acc = round((gk_pass_comp / gk_pass_count) * 100.0, 1) if gk_pass_count > 0 else None
 
             gk_stats = PlayerGoalkeeperStats(
                 saves=build_metric("saves", "Saves Made", saves, "saves", methodology="Shots on target stopped / saved by goalkeeper"),
@@ -626,7 +683,14 @@ class PlayerAnalyticsService:
                 claims=build_metric("claims", "Claims & Catches", claims, "claims", methodology="Crosses and aerial balls securely collected"),
                 keeper_sweeper_actions=build_metric("keeper_sweeper_actions", "Sweeper Keeper Actions", sweepers, "actions", methodology="Defensive interventions outside the penalty box"),
                 distribution_passes=build_metric("distribution_passes", "Distribution Passes", gk_pass_count, "passes", methodology="Passes initiated from open play and goal kicks"),
-                distribution_accuracy=build_metric("distribution_accuracy", "Distribution Accuracy", gk_pass_acc, "%", numerator=gk_pass_comp, denominator=gk_pass_count, methodology="(Completed Distribution Passes / Total Distribution Passes) * 100"),
+                distribution_accuracy=build_metric(
+                    "distribution_accuracy", "Distribution Accuracy", gk_pass_acc, "%",
+                    numerator=gk_pass_comp if gk_pass_count > 0 else None,
+                    denominator=gk_pass_count if gk_pass_count > 0 else None,
+                    status=MetricStatus.AVAILABLE if gk_pass_count > 0 else MetricStatus.INSUFFICIENT_DATA,
+                    methodology="(Completed Distribution Passes / Total Distribution Passes) * 100",
+                    notes=None if gk_pass_count > 0 else "No distribution passes attempted; accuracy undefined",
+                ),
             )
 
         # ---------------------------------------------------------------------
@@ -696,12 +760,12 @@ class PlayerAnalyticsService:
             "yellow_cards": yellow_cards,
             "total_dismissals": total_dismissals,
             "penalties_conceded": penalties_conceded,
-            "saves": gk_stats.saves.value if gk_stats and gk_stats.saves.value else 0,
-            "goals_conceded": gk_stats.goals_conceded.value if gk_stats and gk_stats.goals_conceded.value else 0,
-            "penalties_saved": gk_stats.penalties_saved.value if gk_stats and gk_stats.penalties_saved.value else 0,
-            "claims": gk_stats.claims.value if gk_stats and gk_stats.claims.value else 0,
-            "punches": gk_stats.punches.value if gk_stats and gk_stats.punches.value else 0,
-            "keeper_sweeper_actions": gk_stats.keeper_sweeper_actions.value if gk_stats and gk_stats.keeper_sweeper_actions.value else 0,
+            "saves": gk_stats.saves.value if gk_stats and gk_stats.saves.status == MetricStatus.AVAILABLE else (None if part.role == PlayerRole.GOALKEEPER else 0),
+            "goals_conceded": gk_stats.goals_conceded.value if gk_stats and gk_stats.goals_conceded.status == MetricStatus.AVAILABLE else (None if part.role == PlayerRole.GOALKEEPER else 0),
+            "penalties_saved": gk_stats.penalties_saved.value if gk_stats and gk_stats.penalties_saved.status == MetricStatus.AVAILABLE else (None if part.role == PlayerRole.GOALKEEPER else 0),
+            "claims": gk_stats.claims.value if gk_stats and gk_stats.claims.status == MetricStatus.AVAILABLE else (None if part.role == PlayerRole.GOALKEEPER else 0),
+            "punches": gk_stats.punches.value if gk_stats and gk_stats.punches.status == MetricStatus.AVAILABLE else (None if part.role == PlayerRole.GOALKEEPER else 0),
+            "keeper_sweeper_actions": gk_stats.keeper_sweeper_actions.value if gk_stats and gk_stats.keeper_sweeper_actions.status == MetricStatus.AVAILABLE else (None if part.role == PlayerRole.GOALKEEPER else 0),
         }
 
         rating_out = self.rating_service.calculate_rating(
@@ -710,6 +774,7 @@ class PlayerAnalyticsService:
             role=part.role,
             minutes_played=mins,
             raw_stats=raw_stats_for_rating,
+            event_data_complete=is_complete,
         )
 
         metadata = {
@@ -718,6 +783,7 @@ class PlayerAnalyticsService:
             "shootout_excluded": True,
             "minutes_played": mins,
             "appearance_status": part.appearance_status.value,
+            "event_data_complete": is_complete,
         }
 
         return PlayerAnalyticsOut(
@@ -773,208 +839,58 @@ class PlayerAnalyticsService:
                 f"{p2.participation.player_name} ({p2.participation.minutes_played}m). Per-90 comparisons are recommended."
             )
 
-        # Construct normalized 0-100 radar metrics for compatible comparison visualization
-        def norm(val1: float, val2: float, max_benchmark: float) -> Tuple[float, float]:
-            s1 = min(100.0, max(0.0, (val1 / max_benchmark) * 100.0))
-            s2 = min(100.0, max(0.0, (val2 / max_benchmark) * 100.0))
-            return round(s1, 1), round(s2, 1)
+        # Construct normalized 0-100 radar metrics with explicit status tracking
+        def make_radar_entry(
+            metric: str,
+            label: str,
+            m1: AnalyticsMetric,
+            m2: AnalyticsMetric,
+            max_benchmark: float,
+            unit: str,
+        ) -> Dict[str, Any]:
+            v1 = m1.value if m1.status == MetricStatus.AVAILABLE else None
+            v2 = m2.value if m2.status == MetricStatus.AVAILABLE else None
+
+            norm1 = round(min(100.0, max(0.0, (v1 / max_benchmark) * 100.0)), 1) if v1 is not None else 0.0
+            norm2 = round(min(100.0, max(0.0, (v2 / max_benchmark) * 100.0)), 1) if v2 is not None else 0.0
+
+            return {
+                "metric": metric,
+                "label": label,
+                "player_1_norm": norm1,
+                "player_2_norm": norm2,
+                "player_1_raw": v1,
+                "player_2_raw": v2,
+                "player_1_status": m1.status.value,
+                "player_2_status": m2.status.value,
+                "p1": norm1,
+                "p2": norm2,
+                "raw1": v1,
+                "raw2": v2,
+                "unit": unit,
+            }
 
         radar_metrics: List[Dict[str, Any]] = []
 
         if is_p1_gk and is_p2_gk:
             # Goalkeeper-specific radar
-            s1_save_pct = p1.goalkeeping.save_percentage.value or 0.0 if p1.goalkeeping else 0.0
-            s2_save_pct = p2.goalkeeping.save_percentage.value or 0.0 if p2.goalkeeping else 0.0
-            r_sp_1, r_sp_2 = norm(s1_save_pct, s2_save_pct, 100.0)
-
-            s1_saves = p1.goalkeeping.saves.value or 0.0 if p1.goalkeeping else 0.0
-            s2_saves = p2.goalkeeping.saves.value or 0.0 if p2.goalkeeping else 0.0
-            r_sv_1, r_sv_2 = norm(s1_saves, s2_saves, 6.0)
-
-            s1_acc = p1.passing.pass_completion_rate.value or 0.0
-            s2_acc = p2.passing.pass_completion_rate.value or 0.0
-            r_acc_1, r_acc_2 = norm(s1_acc, s2_acc, 100.0)
-
-            radar_metrics = [
-                {
-                    "metric": "Save %",
-                    "label": "Save %",
-                    "player_1_norm": r_sp_1,
-                    "player_2_norm": r_sp_2,
-                    "player_1_raw": s1_save_pct,
-                    "player_2_raw": s2_save_pct,
-                    "p1": r_sp_1,
-                    "p2": r_sp_2,
-                    "raw1": s1_save_pct,
-                    "raw2": s2_save_pct,
-                    "unit": "%",
-                },
-                {
-                    "metric": "Saves",
-                    "label": "Saves Made",
-                    "player_1_norm": r_sv_1,
-                    "player_2_norm": r_sv_2,
-                    "player_1_raw": s1_saves,
-                    "player_2_raw": s2_saves,
-                    "p1": r_sv_1,
-                    "p2": r_sv_2,
-                    "raw1": s1_saves,
-                    "raw2": s2_saves,
-                    "unit": "saves",
-                },
-                {
-                    "metric": "Pass Acc",
-                    "label": "Pass Accuracy",
-                    "player_1_norm": r_acc_1,
-                    "player_2_norm": r_acc_2,
-                    "player_1_raw": s1_acc,
-                    "player_2_raw": s2_acc,
-                    "p1": r_acc_1,
-                    "p2": r_acc_2,
-                    "raw1": s1_acc,
-                    "raw2": s2_acc,
-                    "unit": "%",
-                },
-            ]
+            if p1.goalkeeping and p2.goalkeeping:
+                radar_metrics = [
+                    make_radar_entry("Save %", "Save %", p1.goalkeeping.save_percentage, p2.goalkeeping.save_percentage, 100.0, "%"),
+                    make_radar_entry("Saves", "Saves Made", p1.goalkeeping.saves, p2.goalkeeping.saves, 6.0, "saves"),
+                    make_radar_entry("Pass Acc", "Pass Accuracy", p1.passing.pass_completion_rate, p2.passing.pass_completion_rate, 100.0, "%"),
+                ]
         else:
             # Outfield players radar
-            p1_acc = p1.passing.pass_completion_rate.value or 0.0
-            p2_acc = p2.passing.pass_completion_rate.value or 0.0
-            r_acc_1, r_acc_2 = norm(p1_acc, p2_acc, 100.0)
-
-            p1_pass = p1.passing.completed_passes.value or 0.0
-            p2_pass = p2.passing.completed_passes.value or 0.0
-            r_pass_1, r_pass_2 = norm(p1_pass, p2_pass, 60.0)
-
-            p1_prog = p1.passing.progressive_passes.value or 0.0
-            p2_prog = p2.passing.progressive_passes.value or 0.0
-            r_prog_1, r_prog_2 = norm(p1_prog, p2_prog, 10.0)
-
-            p1_tkl = p1.defensive.successful_tackles.value or 0.0
-            p2_tkl = p2.defensive.successful_tackles.value or 0.0
-            r_tkl_1, r_tkl_2 = norm(p1_tkl, p2_tkl, 5.0)
-
-            p1_int = p1.defensive.interceptions.value or 0.0
-            p2_int = p2.defensive.interceptions.value or 0.0
-            r_int_1, r_int_2 = norm(p1_int, p2_int, 4.0)
-
-            p1_rec = p1.defensive.ball_recoveries.value or 0.0
-            p2_rec = p2.defensive.ball_recoveries.value or 0.0
-            r_rec_1, r_rec_2 = norm(p1_rec, p2_rec, 10.0)
-
-            p1_key = p1.attacking.key_passes.value or 0.0
-            p2_key = p2.attacking.key_passes.value or 0.0
-            r_key_1, r_key_2 = norm(p1_key, p2_key, 4.0)
-
-            p1_xg = p1.attacking.xg.value or 0.0
-            p2_xg = p2.attacking.xg.value or 0.0
-            r_xg_1, r_xg_2 = norm(p1_xg, p2_xg, 0.8)
-
             radar_metrics = [
-                {
-                    "metric": "Pass Acc",
-                    "label": "Pass Accuracy %",
-                    "player_1_norm": r_acc_1,
-                    "player_2_norm": r_acc_2,
-                    "player_1_raw": p1_acc,
-                    "player_2_raw": p2_acc,
-                    "p1": r_acc_1,
-                    "p2": r_acc_2,
-                    "raw1": p1_acc,
-                    "raw2": p2_acc,
-                    "unit": "%",
-                },
-                {
-                    "metric": "Pass Vol",
-                    "label": "Completed Passes",
-                    "player_1_norm": r_pass_1,
-                    "player_2_norm": r_pass_2,
-                    "player_1_raw": p1_pass,
-                    "player_2_raw": p2_pass,
-                    "p1": r_pass_1,
-                    "p2": r_pass_2,
-                    "raw1": p1_pass,
-                    "raw2": p2_pass,
-                    "unit": "passes",
-                },
-                {
-                    "metric": "Prog Passes",
-                    "label": "Prog. Passes",
-                    "player_1_norm": r_prog_1,
-                    "player_2_norm": r_prog_2,
-                    "player_1_raw": p1_prog,
-                    "player_2_raw": p2_prog,
-                    "p1": r_prog_1,
-                    "p2": r_prog_2,
-                    "raw1": p1_prog,
-                    "raw2": p2_prog,
-                    "unit": "passes",
-                },
-                {
-                    "metric": "Key Passes",
-                    "label": "Key Passes",
-                    "player_1_norm": r_key_1,
-                    "player_2_norm": r_key_2,
-                    "player_1_raw": p1_key,
-                    "player_2_raw": p2_key,
-                    "p1": r_key_1,
-                    "p2": r_key_2,
-                    "raw1": p1_key,
-                    "raw2": p2_key,
-                    "unit": "passes",
-                },
-                {
-                    "metric": "xG Threat",
-                    "label": "xG Threat",
-                    "player_1_norm": r_xg_1,
-                    "player_2_norm": r_xg_2,
-                    "player_1_raw": round(p1_xg, 2),
-                    "player_2_raw": round(p2_xg, 2),
-                    "p1": r_xg_1,
-                    "p2": r_xg_2,
-                    "raw1": round(p1_xg, 2),
-                    "raw2": round(p2_xg, 2),
-                    "unit": "xG",
-                },
-                {
-                    "metric": "Tackles",
-                    "label": "Tackles Won",
-                    "player_1_norm": r_tkl_1,
-                    "player_2_norm": r_tkl_2,
-                    "player_1_raw": p1_tkl,
-                    "player_2_raw": p2_tkl,
-                    "p1": r_tkl_1,
-                    "p2": r_tkl_2,
-                    "raw1": p1_tkl,
-                    "raw2": p2_tkl,
-                    "unit": "tackles",
-                },
-                {
-                    "metric": "Intercepts",
-                    "label": "Interceptions",
-                    "player_1_norm": r_int_1,
-                    "player_2_norm": r_int_2,
-                    "player_1_raw": p1_int,
-                    "player_2_raw": p2_int,
-                    "p1": r_int_1,
-                    "p2": r_int_2,
-                    "raw1": p1_int,
-                    "raw2": p2_int,
-                    "unit": "interceptions",
-                },
-                {
-                    "metric": "Recoveries",
-                    "label": "Ball Recoveries",
-                    "player_1_norm": r_rec_1,
-                    "player_2_norm": r_rec_2,
-                    "player_1_raw": p1_rec,
-                    "player_2_raw": p2_rec,
-                    "p1": r_rec_1,
-                    "p2": r_rec_2,
-                    "raw1": p1_rec,
-                    "raw2": p2_rec,
-                    "unit": "recoveries",
-                },
+                make_radar_entry("Pass Acc", "Pass Accuracy %", p1.passing.pass_completion_rate, p2.passing.pass_completion_rate, 100.0, "%"),
+                make_radar_entry("Pass Vol", "Completed Passes", p1.passing.completed_passes, p2.passing.completed_passes, 60.0, "passes"),
+                make_radar_entry("Prog Passes", "Prog. Passes", p1.passing.progressive_passes, p2.passing.progressive_passes, 10.0, "passes"),
+                make_radar_entry("Key Passes", "Key Passes", p1.attacking.key_passes, p2.attacking.key_passes, 4.0, "passes"),
+                make_radar_entry("xG Threat", "xG Threat", p1.attacking.xg, p2.attacking.xg, 0.8, "xG"),
+                make_radar_entry("Tackles", "Tackles Won", p1.defensive.successful_tackles, p2.defensive.successful_tackles, 5.0, "tackles"),
+                make_radar_entry("Intercepts", "Interceptions", p1.defensive.interceptions, p2.defensive.interceptions, 4.0, "interceptions"),
+                make_radar_entry("Recoveries", "Ball Recoveries", p1.defensive.ball_recoveries, p2.defensive.ball_recoveries, 10.0, "recoveries"),
             ]
 
         metadata = {

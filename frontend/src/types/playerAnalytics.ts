@@ -147,6 +147,8 @@ export interface PlayerRatingComponent {
   score: number;
   weight: number;
   weighted_score: number;
+  status?: MetricStatus;
+  notes?: string | null;
 }
 
 export interface MetricContribution {

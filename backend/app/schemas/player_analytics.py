@@ -184,9 +184,11 @@ class RatingConfidence(str, Enum):
 class PlayerRatingComponent(BaseModel):
     """Score contribution for a tactical dimension (0.0 to 10.0 scale)."""
     name: str = Field(..., description="Component name, e.g., 'Attacking'")
-    score: float = Field(..., description="Computed score [0.0, 10.0]")
+    score: float = Field(..., description="Computed score [1.0, 10.0]")
     weight: float = Field(..., description="Role-specific weighting fraction [0.0, 1.0]")
     weighted_score: float = Field(..., description="Component contribution to total rating")
+    status: MetricStatus = Field(default=MetricStatus.AVAILABLE, description="Availability status of component metrics")
+    notes: Optional[str] = Field(None, description="Diagnostic notes or missing metric explanations")
 
 
 class MetricContribution(BaseModel):
@@ -205,8 +207,8 @@ class PlayerRatingOut(BaseModel):
     player_id: int = Field(..., description="Player ID")
     player_name: str = Field(..., description="Player name")
     role: PlayerRole = Field(..., description="Role profile evaluated")
-    overall_rating: Optional[float] = Field(None, description="Calculated 0.0 to 10.0 rating, or None if insufficient")
-    confidence: RatingConfidence = Field(..., description="Reliability classification based on minutes")
+    overall_rating: Optional[float] = Field(None, description="Calculated 1.0 to 10.0 rating for active players, or None if unrated/insufficient")
+    confidence: RatingConfidence = Field(..., description="Multi-factor reliability classification based on minutes, feed completeness, and role metric availability")
     status: MetricStatus = Field(default=MetricStatus.AVAILABLE, description="Rating availability")
     minutes_played: int = Field(..., description="Actual match minutes evaluated")
     components: List[PlayerRatingComponent] = Field(default_factory=list, description="Component score breakdown")
