@@ -185,6 +185,9 @@ class TestMinuteAnalysisService(unittest.TestCase):
         self.assertEqual(p5.period_name, "Penalty Shootout")
         self.assertEqual(p5.home_goals, 4)
         self.assertEqual(p5.away_goals, 2)
+        self.assertEqual(p5.penalty_kicks_attempted, 8)
+        self.assertEqual(p5.penalty_kicks_scored, 6)
+        self.assertEqual(p5.penalty_kicks_missed, 2)
 
     # -------------------------------------------------------------------------
     # 8. Missing timestamp handling
@@ -244,17 +247,28 @@ class TestMinuteAnalysisService(unittest.TestCase):
     # 12. Red-card classification
     # -------------------------------------------------------------------------
     def test_12_red_card_classification(self):
-        """Direct red cards and second yellow cards must be categorized as RED_CARD."""
+        """Direct red cards and second yellow cards must be categorized as RED_CARD and SECOND_YELLOW."""
         red_card_event = {
             "type": {"name": "Foul Committed"},
             "foul_committed": {"card": {"name": "Red Card"}},
             "player": {"name": "Defender"},
             "team": {"name": "Team A"},
         }
-        res = minute_analysis_service.classify_importance(red_card_event)
-        self.assertTrue(res.is_important)
-        self.assertEqual(res.category, "RED_CARD")
-        self.assertEqual(res.badge_label, "Red Card")
+        res_red = minute_analysis_service.classify_importance(red_card_event)
+        self.assertTrue(res_red.is_important)
+        self.assertEqual(res_red.category, "RED_CARD")
+        self.assertEqual(res_red.badge_label, "Red Card")
+
+        second_yellow_event = {
+            "type": {"name": "Foul Committed"},
+            "foul_committed": {"card": {"name": "Second Yellow"}},
+            "player": {"name": "Midfielder"},
+            "team": {"name": "Team B"},
+        }
+        res_sy = minute_analysis_service.classify_importance(second_yellow_event)
+        self.assertTrue(res_sy.is_important)
+        self.assertEqual(res_sy.category, "SECOND_YELLOW")
+        self.assertEqual(res_sy.badge_label, "2nd Yellow")
 
     # -------------------------------------------------------------------------
     # 13. Substitution classification
@@ -346,6 +360,10 @@ class TestMinuteAnalysisService(unittest.TestCase):
         self.assertEqual(p1.home_goals, 1)  # Canada 1 (own goal)
         self.assertEqual(p1.away_goals, 2)  # Morocco 2
         self.assertGreater(p1.total_events, 1000)
+        self.assertEqual(p1.first_event_clock, "0'")
+        self.assertEqual(p1.last_event_clock, "45+6'")
+        self.assertGreater(p1.elapsed_event_span_seconds, 3000.0)
+        self.assertEqual(p1.nominal_duration_minutes, 45)
 
         p2 = periods.periods[1]
         self.assertEqual(p2.period, 2)
@@ -400,6 +418,18 @@ class TestMinuteAnalysisService(unittest.TestCase):
         self.assertEqual(normalized.period, 1)
         self.assertEqual(normalized.clock.minute, 0)
         self.assertEqual(normalized.clock.display_time, "0'")
+
+        # Shot with None xg must not raise TypeError
+        shot_none_xg = {
+            "id": "shot-none",
+            "type": {"name": "Shot"},
+            "shot": {"outcome": {"name": "Blocked"}, "statsbomb_xg": None},
+            "player": {"name": "Test Striker"},
+            "team": {"name": "Team A"},
+        }
+        norm_shot = minute_analysis_service.normalize_event(shot_none_xg)
+        self.assertIn("Shot blocked: Test Striker (Team A)", norm_shot.description)
+        self.assertNotIn("None", norm_shot.description)
 
     # -------------------------------------------------------------------------
     # 23. No fabricated event generation

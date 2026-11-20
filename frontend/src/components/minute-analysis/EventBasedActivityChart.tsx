@@ -128,18 +128,18 @@ export const EventBasedActivityChart: React.FC<EventBasedActivityChartProps> = (
         <div className="flex items-center gap-2">
           <Activity className="w-4 h-4 text-emerald-400" />
           <h4 className="text-xs font-semibold text-slate-200 uppercase tracking-wider">
-            Attacking Momentum Wave (Minute-by-Minute)
+            Event-Based Attacking Activity (Attacking Momentum Wave Proxy)
           </h4>
         </div>
 
         <div className="flex items-center gap-4 text-xs">
           <div className="flex items-center gap-1.5 text-emerald-400">
             <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500" />
-            <span>{homeTeamName} (+ Momentum)</span>
+            <span>{homeTeamName} (+ Net Activity)</span>
           </div>
           <div className="flex items-center gap-1.5 text-sky-400">
             <span className="w-2.5 h-2.5 rounded-sm bg-sky-500" />
-            <span>{awayTeamName} (- Momentum)</span>
+            <span>{awayTeamName} (- Net Activity)</span>
           </div>
           {selectedMinute !== null && (
             <button
@@ -150,6 +150,11 @@ export const EventBasedActivityChart: React.FC<EventBasedActivityChartProps> = (
             </button>
           )}
         </div>
+      </div>
+
+      {/* Methodology Context Alert */}
+      <div className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+        <span className="font-semibold text-emerald-400">Methodology Note:</span> Event-based attacking activity is an experimental proxy index computed from discrete StatsBomb events (Goals +5.0, Shots on Target +3.0, Other Shots +1.5, Corners +1.2, Penalty Box Entries +1.0, Progressive Actions +0.5, Attacking Third Fouls Won +0.8). It does not represent continuous player tracking, physical territory dominance, possession duration, or a scientifically validated momentum metric.
       </div>
 
       <div className="h-56 w-full">

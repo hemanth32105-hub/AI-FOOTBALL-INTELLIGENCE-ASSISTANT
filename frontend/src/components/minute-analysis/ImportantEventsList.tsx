@@ -24,6 +24,8 @@ export const ImportantEventsList: React.FC<ImportantEventsListProps> = ({
         return '🔴';
       case 'RED_CARD':
         return '🟥';
+      case 'SECOND_YELLOW':
+        return '🟨🟥';
       case 'YELLOW_CARD':
         return '🟨';
       case 'SUBSTITUTION':
@@ -45,6 +47,7 @@ export const ImportantEventsList: React.FC<ImportantEventsListProps> = ({
       case 'OWN_GOAL':
         return 'bg-rose-950/80 border-rose-500/40 text-rose-300';
       case 'RED_CARD':
+      case 'SECOND_YELLOW':
         return 'bg-red-950/80 border-red-500/40 text-red-300';
       case 'YELLOW_CARD':
         return 'bg-amber-950/80 border-amber-500/40 text-amber-300';

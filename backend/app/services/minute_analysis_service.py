@@ -127,7 +127,8 @@ class MinuteAnalysisService:
             shot = raw_e.get("shot", {})
             outcome = shot.get("outcome", {}).get("name", "")
             shot_type = shot.get("type", {}).get("name", "")
-            xg = shot.get("statsbomb_xg", 0.0)
+            xg = shot.get("statsbomb_xg")
+            xg_str = f" [{xg:.2f} xG]" if xg is not None else ""
 
             if outcome == "Goal":
                 if shot_type == "Penalty":
@@ -135,13 +136,13 @@ class MinuteAnalysisService:
                         is_important=True,
                         category="PENALTY_GOAL",
                         badge_label="Penalty Goal",
-                        reason=f"Goal scored from penalty spot by {player_name} ({team_name}).",
+                        reason=f"Goal scored from penalty spot by {player_name} ({team_name}){xg_str}.",
                     )
                 return ImportantEventClassification(
                     is_important=True,
                     category="GOAL",
                     badge_label="Goal",
-                    reason=f"Goal scored by {player_name} ({team_name}) [{xg:.2f} xG].",
+                    reason=f"Goal scored by {player_name} ({team_name}){xg_str}.",
                 )
 
             # Woodwork (Crossbar / Post)
@@ -150,7 +151,7 @@ class MinuteAnalysisService:
                     is_important=True,
                     category="WOODWORK",
                     badge_label="Woodwork",
-                    reason=f"Shot by {player_name} hit the {outcome.lower()}.",
+                    reason=f"Shot by {player_name} hit the {outcome.lower()}{xg_str}.",
                 )
 
             # Penalty missed / saved
@@ -159,16 +160,16 @@ class MinuteAnalysisService:
                     is_important=True,
                     category="PENALTY",
                     badge_label="Penalty",
-                    reason=f"Penalty shot taken by {player_name} ({outcome}).",
+                    reason=f"Penalty shot taken by {player_name} ({outcome}){xg_str}.",
                 )
 
-            # Big Chance (xG >= 0.35)
-            if xg >= 0.35:
+            # Big Chance (xG >= 0.35 - project-defined high-xG threshold)
+            if xg is not None and xg >= 0.35:
                 return ImportantEventClassification(
                     is_important=True,
                     category="BIG_CHANCE",
                     badge_label="Big Chance",
-                    reason=f"High-quality scoring opportunity ({xg:.2f} xG) by {player_name} ({outcome}).",
+                    reason=f"Project-defined high-xG scoring chance ({xg:.2f} xG) by {player_name} ({outcome}).",
                 )
 
         # 2. Own Goals
@@ -194,12 +195,19 @@ class MinuteAnalysisService:
         )
         if card_obj:
             c_name = card_obj.get("name", "")
-            if c_name in ("Red Card", "Second Yellow"):
+            if c_name == "Red Card":
                 return ImportantEventClassification(
                     is_important=True,
                     category="RED_CARD",
                     badge_label="Red Card",
-                    reason=f"{c_name} issued to {player_name} ({team_name}).",
+                    reason=f"Red card issued to {player_name} ({team_name}).",
+                )
+            if c_name == "Second Yellow":
+                return ImportantEventClassification(
+                    is_important=True,
+                    category="SECOND_YELLOW",
+                    badge_label="2nd Yellow",
+                    reason=f"Second yellow card (dismissal) issued to {player_name} ({team_name}).",
                 )
             if c_name == "Yellow Card":
                 return ImportantEventClassification(
@@ -257,19 +265,20 @@ class MinuteAnalysisService:
             shot = raw_e.get("shot", {})
             outcome = shot.get("outcome", {}).get("name", "Shot")
             body_part = shot.get("body_part", {}).get("name", "shot")
-            xg = shot.get("statsbomb_xg", 0.0)
+            xg = shot.get("statsbomb_xg")
+            xg_str = f" ({xg:.2f} xG)" if xg is not None else ""
             technique = shot.get("technique", {}).get("name")
             tech_str = f" {technique.lower()}" if technique and technique != "Normal" else ""
 
             if outcome == "Goal":
-                return f"GOAL! {actor} scores with a {body_part.lower()}{tech_str} shot ({xg:.2f} xG)."
+                return f"GOAL! {actor} scores with a {body_part.lower()}{tech_str} shot{xg_str}."
             if outcome in ("Post", "Crossbar"):
-                return f"WOODWORK! {actor} strikes the {outcome.lower()} with a {body_part.lower()} shot ({xg:.2f} xG)."
+                return f"WOODWORK! {actor} strikes the {outcome.lower()} with a {body_part.lower()} shot{xg_str}."
             if outcome == "Saved":
-                return f"Shot: {actor} {body_part.lower()} shot is saved by the goalkeeper ({xg:.2f} xG)."
+                return f"Shot: {actor} {body_part.lower()} shot is saved by the goalkeeper{xg_str}."
             if outcome == "Blocked":
-                return f"Shot blocked: {actor} {body_part.lower()} effort blocked ({xg:.2f} xG)."
-            return f"Shot {outcome.lower()}: {actor} {body_part.lower()} shot ({xg:.2f} xG)."
+                return f"Shot blocked: {actor} {body_part.lower()} effort blocked{xg_str}."
+            return f"Shot {outcome.lower()}: {actor} {body_part.lower()} shot{xg_str}."
 
         if t_name == "Own Goal Against":
             return f"OWN GOAL! {actor} deflects the ball into their own net."
@@ -814,10 +823,41 @@ class MinuteAnalysisService:
                     elif t_id == away_id:
                         away_subs += 1
 
-            # Timestamps
-            timestamps = [e.get("timestamp") for e in evts if e.get("timestamp")]
-            first_ts = timestamps[0] if timestamps else None
-            last_ts = timestamps[-1] if timestamps else None
+            # Clocks and duration calculation
+            first_event = evts[0] if evts else {}
+            last_event = evts[-1] if evts else {}
+            first_clock = self.normalize_clock(p, first_event.get("minute", 0), first_event.get("second", 0))
+            last_clock = self.normalize_clock(p, last_event.get("minute", 0), last_event.get("second", 0))
+
+            # Helper to parse HH:MM:SS.mmm to seconds
+            def _parse_ts_seconds(ts_str: Optional[str]) -> float:
+                if not ts_str:
+                    return 0.0
+                parts = ts_str.split(":")
+                if len(parts) == 3:
+                    try:
+                        return int(parts[0]) * 3600 + int(parts[1]) * 60 + float(parts[2])
+                    except (ValueError, TypeError):
+                        return 0.0
+                return 0.0
+
+            first_ts = first_event.get("timestamp")
+            last_ts = last_event.get("timestamp")
+            span_seconds = round(max(0.0, _parse_ts_seconds(last_ts) - _parse_ts_seconds(first_ts)), 2)
+            nominal_mins = 45 if p in (1, 2) else 15 if p in (3, 4) else None
+
+            # Shootout-specific metrics
+            pen_att: Optional[int] = None
+            pen_scored: Optional[int] = None
+            pen_missed: Optional[int] = None
+            if p == 5:
+                shootout_shots = [e for e in evts if e.get("type", {}).get("name") == "Shot"]
+                pen_att = len(shootout_shots)
+                pen_scored = sum(
+                    1 for s in shootout_shots
+                    if s.get("shot", {}).get("outcome", {}).get("name") == "Goal"
+                )
+                pen_missed = pen_att - pen_scored
 
             summaries.append(
                 PeriodSummaryItem(
@@ -839,6 +879,14 @@ class MinuteAnalysisService:
                     away_substitutions=away_subs,
                     first_event_timestamp=first_ts,
                     last_event_timestamp=last_ts,
+                    first_event_clock=first_clock.display_time,
+                    last_event_clock=last_clock.display_time,
+                    elapsed_event_span_seconds=span_seconds,
+                    observed_minute_bucket_count=duration,
+                    nominal_duration_minutes=nominal_mins,
+                    penalty_kicks_attempted=pen_att,
+                    penalty_kicks_scored=pen_scored,
+                    penalty_kicks_missed=pen_missed,
                     status=MetricStatus.AVAILABLE,
                 )
             )
@@ -847,6 +895,12 @@ class MinuteAnalysisService:
             "periods_detected": len(summaries),
             "has_extra_time": any(s.period in (3, 4) for s in summaries),
             "has_shootout": any(s.period == 5 for s in summaries),
+            "shootout_reconciliation": {
+                "period_5_total_events": len(period_groups.get(5, [])),
+                "penalty_kicks_attempted": sum(s.penalty_kicks_attempted or 0 for s in summaries if s.period == 5),
+                "penalty_kicks_scored": sum(s.penalty_kicks_scored or 0 for s in summaries if s.period == 5),
+                "penalty_kicks_missed": sum(s.penalty_kicks_missed or 0 for s in summaries if s.period == 5),
+            } if 5 in period_groups else None,
         }
 
         return PeriodAnalysisOut(

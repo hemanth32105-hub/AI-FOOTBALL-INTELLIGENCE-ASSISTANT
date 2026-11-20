@@ -90,6 +90,14 @@ export interface PeriodSummaryItem {
   away_substitutions: number;
   first_event_timestamp?: string | null;
   last_event_timestamp?: string | null;
+  first_event_clock?: string | null;
+  last_event_clock?: string | null;
+  elapsed_event_span_seconds?: number | null;
+  observed_minute_bucket_count?: number | null;
+  nominal_duration_minutes?: number | null;
+  penalty_kicks_attempted?: number | null;
+  penalty_kicks_scored?: number | null;
+  penalty_kicks_missed?: number | null;
   status: string;
 }
 

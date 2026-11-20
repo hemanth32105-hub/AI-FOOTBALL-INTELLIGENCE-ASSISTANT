@@ -111,6 +111,14 @@ class PeriodSummaryItem(BaseModel):
     away_substitutions: int = Field(..., description="Away substitutions executed")
     first_event_timestamp: Optional[str] = Field(None, description="First recorded timestamp in period")
     last_event_timestamp: Optional[str] = Field(None, description="Last recorded timestamp in period")
+    first_event_clock: Optional[str] = Field(None, description="Clock display of first event (e.g. 0', 45')")
+    last_event_clock: Optional[str] = Field(None, description="Clock display of last event (e.g. 45+6', 90+4', 105+2', 120+5')")
+    elapsed_event_span_seconds: Optional[float] = Field(None, description="Precise seconds elapsed between first and last event timestamp")
+    observed_minute_bucket_count: Optional[int] = Field(None, description="Count of integer minute buckets spanned in this period")
+    nominal_duration_minutes: Optional[int] = Field(None, description="Official nominal regulation minutes for period (45 for halves, 15 for ET)")
+    penalty_kicks_attempted: Optional[int] = Field(None, description="Shootout only: penalty kicks taken")
+    penalty_kicks_scored: Optional[int] = Field(None, description="Shootout only: penalty kicks scored")
+    penalty_kicks_missed: Optional[int] = Field(None, description="Shootout only: penalty kicks missed or saved")
     status: MetricStatus = Field(default=MetricStatus.AVAILABLE, description="Period data availability")
 
 
