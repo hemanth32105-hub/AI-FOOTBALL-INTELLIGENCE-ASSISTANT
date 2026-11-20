@@ -405,4 +405,111 @@ export async function getPeriodAnalysis(
   return response.data;
 }
 
+// ============================================================================
+// Phase 8: AI Football Intelligence Endpoints
+// ============================================================================
+
+import type {
+  AIStatusResponse,
+  AIModelListResponse,
+  AIChatResponse,
+  AIConversationSummary,
+  AIConversationDetail,
+  RAGReindexResponse,
+} from '../types/ai';
+
+/**
+ * Fetch AI intelligence service status (Ollama health + RAG index)
+ */
+export async function getAIStatus(signal?: AbortSignal): Promise<AIStatusResponse> {
+  const response = await apiClient.get<AIStatusResponse>('/ai/status', { signal });
+  return response.data;
+}
+
+/**
+ * List local Ollama models and active model
+ */
+export async function getAIModels(signal?: AbortSignal): Promise<AIModelListResponse> {
+  const response = await apiClient.get<AIModelListResponse>('/ai/models', { signal });
+  return response.data;
+}
+
+/**
+ * Switch active Ollama model
+ */
+export async function setAIModel(model: string): Promise<AIModelListResponse> {
+  const response = await apiClient.put<AIModelListResponse>('/ai/config/model', { model });
+  return response.data;
+}
+
+/**
+ * Post AI conversational analysis query
+ */
+export async function postAIChat(
+  matchId: number,
+  message: string,
+  conversationId?: string,
+  model?: string,
+  signal?: AbortSignal
+): Promise<AIChatResponse> {
+  const response = await apiClient.post<AIChatResponse>(
+    '/ai/chat',
+    {
+      match_id: matchId,
+      message,
+      conversation_id: conversationId,
+      model,
+      stream: false,
+    },
+    { signal }
+  );
+  return response.data;
+}
+
+/**
+ * List recent conversation sessions
+ */
+export async function getAIConversations(
+  matchId?: number,
+  signal?: AbortSignal
+): Promise<AIConversationSummary[]> {
+  const response = await apiClient.get<AIConversationSummary[]>('/ai/conversations', {
+    params: { match_id: matchId },
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Get full history of a conversation session
+ */
+export async function getAIConversation(
+  conversationId: string,
+  signal?: AbortSignal
+): Promise<AIConversationDetail> {
+  const response = await apiClient.get<AIConversationDetail>(
+    `/ai/conversations/${conversationId}`,
+    { signal }
+  );
+  return response.data;
+}
+
+/**
+ * Delete a conversation session
+ */
+export async function deleteAIConversation(
+  conversationId: string
+): Promise<{ status: string; conversation_id: string }> {
+  const response = await apiClient.delete(`/ai/conversations/${conversationId}`);
+  return response.data;
+}
+
+/**
+ * Force reindex coaching documents into FAISS
+ */
+export async function triggerRAGReindex(): Promise<RAGReindexResponse> {
+  const response = await apiClient.post<RAGReindexResponse>('/ai/rag/reindex');
+  return response.data;
+}
+
 export default apiClient;

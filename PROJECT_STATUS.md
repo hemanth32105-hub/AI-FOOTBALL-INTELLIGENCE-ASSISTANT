@@ -163,9 +163,21 @@ The entire platform is strictly dynamic and match-driven:
     - `EventDetailModal.tsx`: Modal popup with interactive pitch preview plotting event coordinates on [0, 120] x [0, 80] StatsBomb grid and technical attributes.
     - Synchronous state purge and `AbortController` cancellation on match switch to prevent stale data leakage.
   - Complete automated test suite: 112 backend tests passing (including 25 new minute analysis unit/regression tests), 38 frontend Vitest tests passing with 0 errors across 5 test suites, production build passing with 0 errors in 1.34s.
-- [ ] **Phase 8: AI Football Intelligence** (NEXT)
-  - Local Ollama connection (`llama2:latest` / `mistral:latest`), SentenceTransformers embedding generation, and FAISS vector retrieval on FIFA coaching guidelines.
-- [ ] **Phase 9: Professional Match Reports**
+- [x] **Phase 8: AI Football Intelligence** (COMPLETED)
+  - Core AI engine under `backend/app/ai_engine/`: non-blocking Ollama client (`ollama_client.py`), FAISS CPU vector retrieval over GFCC coaching documents (`coaching_rag.py`), regex/intent classifier (`intent_detector.py`), multi-service analytical evidence extractor (`evidence_orchestrator.py`), JSON session persistence (`conversation_service.py`), and master orchestrator (`ai_intelligence_service.py`).
+  - Dual RAG Pipeline: Coaching RAG with 37 semantic sections across 32 pages of the official GFCC Part 2 course textbook (`gfcc-part-2.pdf`) citing document name, page number, and similarity score; Match Knowledge RAG extracting exact StatsBomb metrics across Phases 1–7.
+  - Zero hallucination policy: deterministic structured fallback engine active whenever local Ollama is offline or experiences hardware memory limits, guaranteeing 100% evidence-grounded tactical responses.
+  - Canonical match clocks: strictly enforces canonical notation ($45+1'$, $90+2'$, $105+1'$, $120+1'$, $PEN$).
+  - Dedicated backend endpoints under `/api/ai`: `/status`, `/models`, `/config`, `/config/model`, `/chat`, `/chat/stream`, `/conversations`, `/conversations/{id}`, `/rag/reindex`.
+  - Comprehensive frontend workspace at `/ai-intelligence` (and `/ai`):
+    - `AIWorkspaceHeader.tsx`: match telemetry, Ollama connectivity status, active model pill, and RAG re-index trigger.
+    - `AIConversationSidebar.tsx`: session history, message counts, active conversation switching, and deletion.
+    - `AIMessageList.tsx`: chat message stream with user/assistant bubbles, role avatars, intent badges, and evidence drawer triggers.
+    - `AIMessageComposer.tsx`: auto-expanding composer with quick-prompt chips, keyboard shortcuts, and disabled states.
+    - `AIEvidenceDrawer.tsx`: slide-out drawer displaying verified StatsBomb metrics and GFCC citations.
+    - `AIModelSelectorModal.tsx`: modal dialog for switching active Ollama models.
+  - Automated test suite: 15 backend unit and integration tests passing (`test_ai_intelligence.py`), 45 frontend tests passing across all 6 test suites, production build passing with 0 errors in 1.73s.
+- [ ] **Phase 9: Professional Match Reports** (NEXT)
   - Automated structured post-match tactical critique generator synthesizing event telemetry and coaching principles into clean markdown/PDF formats.
 - [ ] **Phase 10: Final integration and testing**
   - Cross-module end-to-end testing, offline runtime validation, performance profiling, responsive audit, and complete user operational manual.

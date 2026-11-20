@@ -5,6 +5,7 @@ from backend.app.api.v1.matches import router as matches_router
 from backend.app.api.v1.tactical import router as tactical_router
 from backend.app.api.v1.players import router as players_router
 from backend.app.api.v1.minute_analysis import router as minute_analysis_router
+from backend.app.api.v1.ai import router as ai_router
 
 api_router = APIRouter()
 
@@ -23,3 +24,6 @@ api_router.include_router(players_router)
 
 # Include Phase 7 Minute-by-Minute Analysis routes
 api_router.include_router(minute_analysis_router)
+
+# Include Phase 8 AI Football Intelligence routes
+api_router.include_router(ai_router)
