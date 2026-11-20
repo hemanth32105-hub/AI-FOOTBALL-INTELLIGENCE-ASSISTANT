@@ -74,30 +74,30 @@ class MinuteAnalysisService:
                 stoppage_min = m - 45 + 1
                 display_time = f"45+{stoppage_min}'"
             else:
-                display_time = f"{m}'"
+                display_time = f"{m + 1}'"
         elif p == 2:
             if m >= 90:
                 is_stoppage = True
                 stoppage_min = m - 90 + 1
                 display_time = f"90+{stoppage_min}'"
             else:
-                display_time = f"{m}'"
+                display_time = f"{m + 1}'"
         elif p == 3:
             if m >= 105:
                 is_stoppage = True
                 stoppage_min = m - 105 + 1
                 display_time = f"105+{stoppage_min}'"
             else:
-                display_time = f"{m}'"
+                display_time = f"{m + 1}'"
         elif p == 4:
             if m >= 120:
                 is_stoppage = True
                 stoppage_min = m - 120 + 1
                 display_time = f"120+{stoppage_min}'"
             else:
-                display_time = f"{m}'"
+                display_time = f"{m + 1}'"
         else:
-            display_time = f"{m}'"
+            display_time = f"{m + 1}'"
 
         return MatchClock(
             minute=m,

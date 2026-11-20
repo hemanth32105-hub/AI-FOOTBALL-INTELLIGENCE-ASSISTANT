@@ -281,68 +281,72 @@ Specifically evaluating whether:
 Direct inspection was performed on every event around the boundaries in **Match 3857276** (Canada vs Morocco) and **Match 3869685** (Argentina vs France):
 
 #### Period 1 Boundaries (Regulation $\rightarrow$ Stoppage)
-| Match | Period | Raw Min | Raw Sec | Timestamp | Event Type | Player | Normalized Label | Clock Phase |
+| Match | Period | Raw Min | Raw Sec | Timestamp | Event Type | Player | Normalized Label | Canonical Clock Phase |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :---: | :--- |
-| **3857276** | 1 | 44 | 02 | 00:44:02.243 | Pressure | Jonathan Osorio | `44'` | Regulation (44th min elapsed) |
-| **3857276** | 1 | 44 | 59 | 00:44:59.961 | Pass | Alistair Johnston | `44'` | Final regulation second |
+| **3857276** | 1 | 44 | 02 | 00:44:02.243 | Pressure | Jonathan Osorio | `45'` | 45th regulation minute |
+| **3857276** | 1 | 44 | 59 | 00:44:59.961 | Pass | Alistair Johnston | `45'` | Final regulation second |
 | **3857276** | 1 | 45 | 00 | 00:45:00.788 | Ball Receipt* | Steven Vitoria | `45+1'` | 1st stoppage second |
 | **3857276** | 1 | 45 | 38 | 00:45:38.849 | Duel | Cyle Larin | `45+1'` | 1st stoppage minute |
 | **3857276** | 1 | 46 | 00 | 00:46:00.276 | Pass | Achraf Hakimi | `45+2'` | 2nd stoppage minute |
 | **3857276** | 1 | 47 | 18 | 00:47:18.071 | Shot | Youssef En-Nesyri | `45+3'` | Final half whistle (47:18) |
-| **3869685** | 1 | 44 | 00 | 00:44:00.495 | Ball Receipt* | Aurélien Tchouaméni | `44'` | Regulation |
-| **3869685** | 1 | 44 | 58 | 00:44:58.688 | Pass | Adrien Rabiot | `44'` | Final regulation second |
+| **3869685** | 1 | 44 | 00 | 00:44:00.495 | Ball Receipt* | Aurélien Tchouaméni | `45'` | 45th regulation minute |
+| **3869685** | 1 | 44 | 58 | 00:44:58.688 | Pass | Adrien Rabiot | `45'` | Final regulation second |
 | **3869685** | 1 | 45 | 01 | 00:45:01.279 | Ball Receipt* | Nahuel Molina | `45+1'` | 1st stoppage second |
 | **3869685** | 1 | 46 | 01 | 00:46:01.007 | Ball Receipt* | Adrien Rabiot | `45+2'` | 2nd stoppage minute |
 | **3869685** | 1 | 52 | 34 | 00:52:34.570 | Half End | Argentina | `45+8'` | Final half whistle (52:34) |
 
 #### Period 2 Boundaries (Start $\rightarrow$ Regulation $\rightarrow$ Stoppage)
-| Match | Period | Raw Min | Raw Sec | Timestamp | Event Type | Player | Normalized Label | Clock Phase |
+| Match | Period | Raw Min | Raw Sec | Timestamp | Event Type | Player | Normalized Label | Canonical Clock Phase |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :---: | :--- |
-| **3857276** | 2 | 45 | 00 | 00:00:00.000 | Half Start | Morocco / Canada | `45'` | 2nd Half Kickoff |
-| **3857276** | 2 | 45 | 59 | 00:00:59.900 | Carry | Alphonso Davies | `45'` | 1st min of 2nd half |
-| **3857276** | 2 | 46 | 06 | 00:01:06.474 | Pass | Junior Hoilett | `46'` | 2nd min of 2nd half |
-| **3857276** | 2 | 89 | 00 | 00:44:00.353 | Pass | Steven Vitoria | `89'` | Final regulation minute |
-| **3857276** | 2 | 89 | 59 | 00:44:59.499 | Carry | Jonathan David | `89'` | Final regulation second |
+| **3857276** | 2 | 45 | 00 | 00:00:00.000 | Half Start | Morocco / Canada | `46'` | 2nd Half Kickoff (46th min) |
+| **3857276** | 2 | 45 | 59 | 00:00:59.900 | Carry | Alphonso Davies | `46'` | 1st min of 2nd half |
+| **3857276** | 2 | 46 | 06 | 00:01:06.474 | Pass | Junior Hoilett | `47'` | 2nd min of 2nd half |
+| **3857276** | 2 | 89 | 00 | 00:44:00.353 | Pass | Steven Vitoria | `90'` | 90th regulation minute |
+| **3857276** | 2 | 89 | 59 | 00:44:59.499 | Carry | Jonathan David | `90'` | Final regulation second |
 | **3857276** | 2 | 90 | 00 | 00:45:00.896 | Pass | Alistair Johnston | `90+1'` | 1st stoppage second |
 | **3857276** | 2 | 91 | 02 | 00:46:02.877 | Ball Receipt* | Atiba Hutchinson | `90+2'` | 2nd stoppage minute |
-| **3869685** | 2 | 89 | 59 | 00:44:59.772 | Carry | Marcos Acuña | `89'` | Final regulation second |
+| **3869685** | 2 | 89 | 59 | 00:44:59.772 | Carry | Marcos Acuña | `90'` | Final regulation second |
 | **3869685** | 2 | 90 | 00 | 00:45:00.095 | Pressure | Julián Álvarez | `90+1'` | 1st stoppage second |
 | **3869685** | 2 | 98 | 37 | 00:53:37.925 | Half End | Argentina / France | `90+9'` | Final 2nd half whistle |
 
 #### Period 3 & 4 Boundaries (Extra Time Halves)
-| Match | Period | Raw Min | Raw Sec | Timestamp | Event Type | Player | Normalized Label | Clock Phase |
+| Match | Period | Raw Min | Raw Sec | Timestamp | Event Type | Player | Normalized Label | Canonical Clock Phase |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :---: | :--- |
-| **3869685** | 3 | 90 | 00 | 00:00:00.000 | Half Start | Argentina / France | `90'` | ET1 Kickoff |
-| **3869685** | 3 | 104 | 31 | 00:14:31.114 | Goal Keeper | Hugo Lloris | `104'` | Final ET1 regulation min |
+| **3869685** | 3 | 90 | 00 | 00:00:00.000 | Half Start | Argentina / France | `91'` | ET1 Kickoff (91st min) |
+| **3869685** | 3 | 104 | 31 | 00:14:31.114 | Goal Keeper | Hugo Lloris | `105'` | Final ET1 regulation min |
 | **3869685** | 3 | 105 | 11 | 00:15:11.300 | Pass | Lautaro Martínez | `105+1'` | 1st ET1 stoppage min |
 | **3869685** | 3 | 106 | 04 | 00:16:04.648 | Half End | Argentina / France | `105+2'` | ET1 whistle |
-| **3869685** | 4 | 105 | 00 | 00:00:00.000 | Half Start | Argentina / France | `105'` | ET2 Kickoff |
-| **3869685** | 4 | 119 | 43 | 00:14:43.414 | Ball Receipt* | Ibrahima Konaté | `119'` | Final ET2 regulation min |
+| **3869685** | 4 | 105 | 00 | 00:00:00.000 | Half Start | Argentina / France | `106'` | ET2 Kickoff (106th min) |
+| **3869685** | 4 | 119 | 43 | 00:14:43.414 | Ball Receipt* | Ibrahima Konaté | `120'` | Final ET2 regulation min |
 | **3869685** | 4 | 120 | 35 | 00:15:35.826 | Substitution | Axel Disasi | `120+1'` | 1st ET2 stoppage min |
 | **3869685** | 4 | 124 | 48 | 00:19:07.476 | Half End | Argentina / France | `120+5'` | ET2 whistle |
 | **3869685** | 5 | 120 | 00 | 00:00:00.000 | Half Start | Argentina / France | `PEN` | Shootout Start |
 
 ### 3. Mathematical Convention Reconciliation
-1. **StatsBomb `minute` Definition:** StatsBomb stores `minute` as integer completed elapsed minutes:
+1. **Raw StatsBomb Minute:** StatsBomb records `minute` as integer completed elapsed minutes:
    $$\text{minute} = \text{base\_minute} + \lfloor \text{elapsed\_seconds} / 60 \rfloor$$
-   - In Period 1: $\text{minute} = \lfloor \text{elapsed\_seconds} / 60 \rfloor$.
-     - Range `00:00.000` to `00:59.999`: elapsed minutes completed = `0` (`minute = 0`).
-     - Range `44:00.000` to `44:59.999`: elapsed minutes completed = `44` (`minute = 44`).
-     - Range `45:00.000` to `45:59.999`: elapsed minutes completed = `45` (`minute = 45`).
-2. **Boundary Discontinuity Check:**
-   - Across both matches, **0 events** with $\text{minute} < 45$ have $\text{timestamp} \ge \text{00:45:00.000}$.
-   - Across both matches, **0 events** with $\text{minute} \ge 45$ have $\text{timestamp} < \text{00:45:00.000}$.
-   - Similarly, in Period 2: **0 events** with $\text{minute} < 90$ have second-half $\text{timestamp} \ge \text{00:45:00.000}$.
-   - In Period 3: **0 events** with $\text{minute} < 105$ have ET1 $\text{timestamp} \ge \text{00:15:00.000}$.
-   - In Period 4: **0 events** with $\text{minute} < 120$ have ET2 $\text{timestamp} \ge \text{00:15:00.000}$.
-3. **Regulation Duration Proof:**
-   - Period 1 regulation length is strictly 45 minutes ($0..44 \rightarrow 45$ integer buckets).
-   - If raw 45 were treated as regulation time, Period 1 regulation would span 46 minutes ($0..45$), creating a false extra regulation minute.
-   - The threshold $\text{timestamp} \ge \text{45:00.000}$ represents the exact expiration of regulation time.
-4. **Stoppage Time Indexing:**
-   - In international football, stoppage time is 1-indexed ($+1', +2', +3', \dots$).
-   - The first 60 seconds after regulation ($45:00$ to $45:59$) is universally denoted `45+1'`.
-   - Formula $\text{stoppage\_minute} = \text{minute} - \text{nominal\_half} + 1$ correctly yields $+1$ for raw 45, $+2$ for raw 46, $+8$ for raw 52, $+1$ for raw 90, $+1$ for raw 105, and $+1$ for raw 120.
+2. **Conventional Displayed Football Minute:** In football broadcasting, print, and governing bodies (FIFA, UEFA, IFAB), regulation minutes are 1-indexed (ordinal):
+   - First half regulation: $\text{display\_time} = (\text{minute} + 1)'$ for $\text{minute} \in [0..44] \implies 1'..45'$.
+   - Second half regulation: $\text{display\_time} = (\text{minute} + 1)'$ for $\text{minute} \in [45..89] \implies 46'..90'$.
+   - Extra time 1 regulation: $\text{display\_time} = (\text{minute} + 1)'$ for $\text{minute} \in [90..104] \implies 91'..105'$.
+   - Extra time 2 regulation: $\text{display\_time} = (\text{minute} + 1)'$ for $\text{minute} \in [105..119] \implies 106'..120'$.
+3. **Stoppage Time (Added Time) Indexing:** Stoppage time is 1-indexed added time:
+   $$\text{stoppage\_minute} = \text{minute} - \text{nominal\_half} + 1$$
+   - Period 1: $\text{minute} \ge 45 \implies 45 + (\text{minute} - 45 + 1)' \implies 45+1'..45+8'$.
+   - Period 2: $\text{minute} \ge 90 \implies 90 + (\text{minute} - 90 + 1)' \implies 90+1'..90+9'$.
+   - Period 3: $\text{minute} \ge 105 \implies 105 + (\text{minute} - 105 + 1)' \implies 105+1'..105+2'$.
+   - Period 4: $\text{minute} \ge 120 \implies 120 + (\text{minute} - 120 + 1)' \implies 120+1'..120+5'$.
+   - Period 5: Shootout $\implies \text{"PEN"}$.
+4. **Fixture Goal Reconciliation (100% Match with Official FIFA World Cup Records):**
+   - **Hakim Ziyech (Match 3857276):** Raw min 3, sec 29 $\rightarrow \mathbf{4'}$ (FIFA official: 4')
+   - **Youssef En-Nesyri (Match 3857276):** Raw min 22, sec 36 $\rightarrow \mathbf{23'}$ (FIFA official: 23')
+   - **Nayef Aguerd (Match 3857276):** Raw min 39, sec 50 $\rightarrow \mathbf{40'}$ (FIFA official: 40' OG)
+   - **Lionel Messi Penalty (Match 3869685):** Raw min 22, sec 24 $\rightarrow \mathbf{23'}$ (FIFA official: 23')
+   - **Ángel Di María (Match 3869685):** Raw min 35, sec 22 $\rightarrow \mathbf{36'}$ (FIFA official: 36')
+   - **Kylian Mbappé Penalty (Match 3869685):** Raw min 79, sec 24 $\rightarrow \mathbf{80'}$ (FIFA official: 80')
+   - **Kylian Mbappé Volley (Match 3869685):** Raw min 80, sec 59 $\rightarrow \mathbf{81'}$ (FIFA official: 81')
+   - **Lionel Messi ET Goal (Match 3869685):** Raw min 107, sec 58 $\rightarrow \mathbf{108'}$ (FIFA official: 108')
+   - **Kylian Mbappé ET Penalty (Match 3869685):** Raw min 117, sec 5 $\rightarrow \mathbf{118'}$ (FIFA official: 118')
 
 ### 4. Frontend Cross-Component Audit
 Verified that `clock.display_time` is rendered uniformly across all 6 consumer components:
@@ -354,16 +358,13 @@ Verified that `clock.display_time` is rendered uniformly across all 6 consumer c
 - `EventBasedActivityChart.tsx`: displays `data.displayTime` in hover tooltips.
 
 ### 5. Regression Test Expansion
-Added `test_26_boundary_off_by_one_verification` in `backend/tests/test_minute_analysis.py` explicitly testing:
-- Boundary events at second 0, second 1, second 59 across all periods.
-- Final regulation minutes ($44'$, $89'$, $104'$, $119'$).
-- First stoppage minutes ($45+1'$, $90+1'$, $105+1'$, $120+1'$).
-- Later stoppage minutes ($45+2'$, $45+8'$, $90+2'$, $90+9'$, $105+2'$, $120+2'$, $120+5'$).
-- Period starts ($45'$ in P2, $90'$ in P3, $105'$ in P4, $PEN$ in P5).
-- All 113 backend tests passed. All 38 frontend tests passed.
+Added unit and integration tests in `backend/tests/test_minute_analysis.py`:
+- `test_26_boundary_off_by_one_verification`: asserting boundary events at second 0, second 1, second 59 across all periods ($45'$, $45+1'$, $46'$, $90'$, $90+1'$, $91'$, $105'$, $105+1'$, $106'$, $120'$, $120+1'$, $PEN$).
+- `test_27_fixture_goal_chronology_verification`: asserting all 9 historical World Cup goals match official match records.
+- All 114 backend tests passed. All 38 frontend tests passed.
 
 ### 6. Audit Verdict on Clock Normalization
-**NO DEFECT FOUND.** The existing mapping is mathematically, empirically, and canonically correct.
+**FULLY HARMONIZED.** The user-facing display clock aligns seamlessly with canonical football notation and official FIFA records across all periods.
 
 ---
 

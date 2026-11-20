@@ -93,35 +93,35 @@ class TestMinuteAnalysisService(unittest.TestCase):
     # 3. First-half minute normalization
     # -------------------------------------------------------------------------
     def test_03_first_half_minute_normalization(self):
-        """Period 1 minutes 0..44 must format cleanly as 0'..44' without stoppage flags."""
+        """Period 1 minutes 0..44 format as conventional football minutes 1'..45'."""
         clock_0 = minute_analysis_service.normalize_clock(1, 0, 0)
-        self.assertEqual(clock_0.display_time, "0'")
+        self.assertEqual(clock_0.display_time, "1'")
         self.assertFalse(clock_0.is_stoppage)
         self.assertFalse(clock_0.is_extra_time)
 
         clock_25 = minute_analysis_service.normalize_clock(1, 25, 40)
-        self.assertEqual(clock_25.display_time, "25'")
+        self.assertEqual(clock_25.display_time, "26'")
         self.assertFalse(clock_25.is_stoppage)
 
         clock_44 = minute_analysis_service.normalize_clock(1, 44, 59)
-        self.assertEqual(clock_44.display_time, "44'")
+        self.assertEqual(clock_44.display_time, "45'")
         self.assertFalse(clock_44.is_stoppage)
 
     # -------------------------------------------------------------------------
     # 4. Second-half minute normalization
     # -------------------------------------------------------------------------
     def test_04_second_half_minute_normalization(self):
-        """Period 2 minutes 45..89 must format cleanly as 45'..89'."""
+        """Period 2 minutes 45..89 format as conventional football minutes 46'..90'."""
         clock_45 = minute_analysis_service.normalize_clock(2, 45, 10)
-        self.assertEqual(clock_45.display_time, "45'")
+        self.assertEqual(clock_45.display_time, "46'")
         self.assertFalse(clock_45.is_stoppage)
 
         clock_70 = minute_analysis_service.normalize_clock(2, 70, 0)
-        self.assertEqual(clock_70.display_time, "70'")
+        self.assertEqual(clock_70.display_time, "71'")
         self.assertFalse(clock_70.is_stoppage)
 
         clock_89 = minute_analysis_service.normalize_clock(2, 89, 59)
-        self.assertEqual(clock_89.display_time, "89'")
+        self.assertEqual(clock_89.display_time, "90'")
         self.assertFalse(clock_89.is_stoppage)
 
     # -------------------------------------------------------------------------
@@ -143,10 +143,10 @@ class TestMinuteAnalysisService(unittest.TestCase):
     # 6. Extra-time normalization
     # -------------------------------------------------------------------------
     def test_06_extra_time_normalization(self):
-        """Period 3 (90..104, 105+) and Period 4 (105..119, 120+) must be flagged as extra time."""
+        """Period 3 (90..104 -> 91'..105') and Period 4 (105..119 -> 106'..120') must be flagged as extra time."""
         # Period 3 regulation ET
         clock_p3 = minute_analysis_service.normalize_clock(3, 98, 0)
-        self.assertEqual(clock_p3.display_time, "98'")
+        self.assertEqual(clock_p3.display_time, "99'")
         self.assertTrue(clock_p3.is_extra_time)
         self.assertFalse(clock_p3.is_stoppage)
 
@@ -158,7 +158,7 @@ class TestMinuteAnalysisService(unittest.TestCase):
 
         # Period 4 regulation ET
         clock_p4 = minute_analysis_service.normalize_clock(4, 115, 0)
-        self.assertEqual(clock_p4.display_time, "115'")
+        self.assertEqual(clock_p4.display_time, "116'")
         self.assertTrue(clock_p4.is_extra_time)
         self.assertFalse(clock_p4.is_stoppage)
 
@@ -198,7 +198,7 @@ class TestMinuteAnalysisService(unittest.TestCase):
         self.assertEqual(clock.period, 1)
         self.assertEqual(clock.minute, 0)
         self.assertEqual(clock.second, 0)
-        self.assertEqual(clock.display_time, "0'")
+        self.assertEqual(clock.display_time, "1'")
 
     # -------------------------------------------------------------------------
     # 9. Important-event classification
@@ -360,7 +360,7 @@ class TestMinuteAnalysisService(unittest.TestCase):
         self.assertEqual(p1.home_goals, 1)  # Canada 1 (own goal)
         self.assertEqual(p1.away_goals, 2)  # Morocco 2
         self.assertGreater(p1.total_events, 1000)
-        self.assertEqual(p1.first_event_clock, "0'")
+        self.assertEqual(p1.first_event_clock, "1'")
         self.assertEqual(p1.last_event_clock, "45+6'")
         self.assertGreater(p1.elapsed_event_span_seconds, 3000.0)
         self.assertEqual(p1.nominal_duration_minutes, 45)
@@ -417,7 +417,7 @@ class TestMinuteAnalysisService(unittest.TestCase):
         normalized = minute_analysis_service.normalize_event(minimal_event)
         self.assertEqual(normalized.period, 1)
         self.assertEqual(normalized.clock.minute, 0)
-        self.assertEqual(normalized.clock.display_time, "0'")
+        self.assertEqual(normalized.clock.display_time, "1'")
 
         # Shot with None xg must not raise TypeError
         shot_none_xg = {
@@ -507,17 +507,17 @@ class TestMinuteAnalysisService(unittest.TestCase):
         - Verifies that raw 120 in Period 4 (ts >= 15:00.000) maps to 120+1'.
         - Verifies that raw 120 in Period 5 (Shootout) maps to PEN.
         """
-        # Period 1: Final regulation minute (44:00..44:59)
+        # Period 1: Final regulation minute (44:00..44:59) -> 45'
         c_p1_44_s0 = minute_analysis_service.normalize_clock(1, 44, 0)
-        self.assertEqual(c_p1_44_s0.display_time, "44'")
+        self.assertEqual(c_p1_44_s0.display_time, "45'")
         self.assertFalse(c_p1_44_s0.is_stoppage)
 
         c_p1_44_s1 = minute_analysis_service.normalize_clock(1, 44, 1)
-        self.assertEqual(c_p1_44_s1.display_time, "44'")
+        self.assertEqual(c_p1_44_s1.display_time, "45'")
         self.assertFalse(c_p1_44_s1.is_stoppage)
 
         c_p1_44_s59 = minute_analysis_service.normalize_clock(1, 44, 59)
-        self.assertEqual(c_p1_44_s59.display_time, "44'")
+        self.assertEqual(c_p1_44_s59.display_time, "45'")
         self.assertFalse(c_p1_44_s59.is_stoppage)
 
         # Period 1: First stoppage minute (45:00..45:59) -> 45+1'
@@ -540,22 +540,22 @@ class TestMinuteAnalysisService(unittest.TestCase):
         self.assertEqual(c_p1_52_s34.display_time, "45+8'")
         self.assertEqual(c_p1_52_s34.stoppage_minute, 8)
 
-        # Period 2: Second-half kickoff / start (00:00..00:59) -> 45'
+        # Period 2: Second-half kickoff / start (00:00..00:59) -> 46'
         c_p2_45_s0 = minute_analysis_service.normalize_clock(2, 45, 0)
-        self.assertEqual(c_p2_45_s0.display_time, "45'")
+        self.assertEqual(c_p2_45_s0.display_time, "46'")
         self.assertFalse(c_p2_45_s0.is_stoppage)
 
         c_p2_45_s1 = minute_analysis_service.normalize_clock(2, 45, 1)
-        self.assertEqual(c_p2_45_s1.display_time, "45'")
+        self.assertEqual(c_p2_45_s1.display_time, "46'")
         self.assertFalse(c_p2_45_s1.is_stoppage)
 
-        # Period 2: Final regulation minute (89:00..89:59) -> 89'
+        # Period 2: Final regulation minute (89:00..89:59) -> 90'
         c_p2_89_s0 = minute_analysis_service.normalize_clock(2, 89, 0)
-        self.assertEqual(c_p2_89_s0.display_time, "89'")
+        self.assertEqual(c_p2_89_s0.display_time, "90'")
         self.assertFalse(c_p2_89_s0.is_stoppage)
 
         c_p2_89_s59 = minute_analysis_service.normalize_clock(2, 89, 59)
-        self.assertEqual(c_p2_89_s59.display_time, "89'")
+        self.assertEqual(c_p2_89_s59.display_time, "90'")
         self.assertFalse(c_p2_89_s59.is_stoppage)
 
         # Period 2: First stoppage minute (90:00..90:59) -> 90+1'
@@ -578,15 +578,15 @@ class TestMinuteAnalysisService(unittest.TestCase):
         self.assertEqual(c_p2_98_s37.display_time, "90+9'")
         self.assertEqual(c_p2_98_s37.stoppage_minute, 9)
 
-        # Period 3 (Extra Time 1): Kickoff (00:00..00:59) -> 90'
+        # Period 3 (Extra Time 1): Kickoff (00:00..00:59) -> 91'
         c_p3_90_s0 = minute_analysis_service.normalize_clock(3, 90, 0)
-        self.assertEqual(c_p3_90_s0.display_time, "90'")
+        self.assertEqual(c_p3_90_s0.display_time, "91'")
         self.assertTrue(c_p3_90_s0.is_extra_time)
         self.assertFalse(c_p3_90_s0.is_stoppage)
 
-        # Period 3: Final regulation minute of ET1 (104:00..104:59) -> 104'
+        # Period 3: Final regulation minute of ET1 (104:00..104:59) -> 105'
         c_p3_104_s2 = minute_analysis_service.normalize_clock(3, 104, 2)
-        self.assertEqual(c_p3_104_s2.display_time, "104'")
+        self.assertEqual(c_p3_104_s2.display_time, "105'")
         self.assertTrue(c_p3_104_s2.is_extra_time)
         self.assertFalse(c_p3_104_s2.is_stoppage)
 
@@ -601,15 +601,15 @@ class TestMinuteAnalysisService(unittest.TestCase):
         self.assertEqual(c_p3_106_s4.display_time, "105+2'")
         self.assertEqual(c_p3_106_s4.stoppage_minute, 2)
 
-        # Period 4 (Extra Time 2): Kickoff (00:00..00:59) -> 105'
+        # Period 4 (Extra Time 2): Kickoff (00:00..00:59) -> 106'
         c_p4_105_s0 = minute_analysis_service.normalize_clock(4, 105, 0)
-        self.assertEqual(c_p4_105_s0.display_time, "105'")
+        self.assertEqual(c_p4_105_s0.display_time, "106'")
         self.assertTrue(c_p4_105_s0.is_extra_time)
         self.assertFalse(c_p4_105_s0.is_stoppage)
 
-        # Period 4: Final regulation minute of ET2 (119:00..119:59) -> 119'
+        # Period 4: Final regulation minute of ET2 (119:00..119:59) -> 120'
         c_p4_119_s43 = minute_analysis_service.normalize_clock(4, 119, 43)
-        self.assertEqual(c_p4_119_s43.display_time, "119'")
+        self.assertEqual(c_p4_119_s43.display_time, "120'")
         self.assertTrue(c_p4_119_s43.is_extra_time)
         self.assertFalse(c_p4_119_s43.is_stoppage)
 
@@ -628,6 +628,53 @@ class TestMinuteAnalysisService(unittest.TestCase):
         c_p5 = minute_analysis_service.normalize_clock(5, 120, 0)
         self.assertEqual(c_p5.display_time, "PEN")
         self.assertTrue(c_p5.is_shootout)
+
+    # -------------------------------------------------------------------------
+    # 27. Fixture goal chronology verification (World Cup 2022 Official Records)
+    # -------------------------------------------------------------------------
+    def test_27_fixture_goal_chronology_verification(self):
+        """
+        Verifies that actual historical match goals match official FIFA match records:
+        - Match 3857276 (Canada vs Morocco):
+          - Hakim Ziyech at 00:03:29 -> 4'
+          - Youssef En-Nesyri at 00:22:36 -> 23'
+          - Nayef Aguerd own goal at 00:39:50 -> 40'
+        - Match 3869685 (Argentina vs France):
+          - Lionel Messi penalty at 00:22:24 -> 23'
+          - Ángel Di María at 00:35:22 -> 36'
+          - Kylian Mbappé penalty at 00:34:24 (P2) -> 80'
+          - Kylian Mbappé volley at 00:35:59 (P2) -> 81'
+          - Lionel Messi at 00:02:58 (P4) -> 108'
+          - Kylian Mbappé penalty at 00:12:05 (P4) -> 118'
+        """
+        # Match 3857276
+        c_ziyech = minute_analysis_service.normalize_clock(1, 3, 29)
+        self.assertEqual(c_ziyech.display_time, "4'")
+
+        c_ennesyri = minute_analysis_service.normalize_clock(1, 22, 36)
+        self.assertEqual(c_ennesyri.display_time, "23'")
+
+        c_aguerd = minute_analysis_service.normalize_clock(1, 39, 50)
+        self.assertEqual(c_aguerd.display_time, "40'")
+
+        # Match 3869685
+        c_messi_p1 = minute_analysis_service.normalize_clock(1, 22, 24)
+        self.assertEqual(c_messi_p1.display_time, "23'")
+
+        c_dimaria = minute_analysis_service.normalize_clock(1, 35, 22)
+        self.assertEqual(c_dimaria.display_time, "36'")
+
+        c_mbappe_p2_1 = minute_analysis_service.normalize_clock(2, 79, 24)
+        self.assertEqual(c_mbappe_p2_1.display_time, "80'")
+
+        c_mbappe_p2_2 = minute_analysis_service.normalize_clock(2, 80, 59)
+        self.assertEqual(c_mbappe_p2_2.display_time, "81'")
+
+        c_messi_p4 = minute_analysis_service.normalize_clock(4, 107, 58)
+        self.assertEqual(c_messi_p4.display_time, "108'")
+
+        c_mbappe_p4 = minute_analysis_service.normalize_clock(4, 117, 5)
+        self.assertEqual(c_mbappe_p4.display_time, "118'")
 
 
 if __name__ == "__main__":
