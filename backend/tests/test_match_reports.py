@@ -20,6 +20,7 @@ from backend.app.services.report_generation_service import (
     ReportGenerationService,
     report_generation_service,
 )
+from backend.app.services.player_analytics_service import player_analytics_service
 
 
 class TestMatchReports(unittest.TestCase):
@@ -256,6 +257,81 @@ class TestMatchReports(unittest.TestCase):
         self.assertNotIn("Canada", af_json)
         self.assertNotIn("Hakim Ziyech", af_json)
         self.assertNotIn("Youssef En-Nesyri", af_json)
+
+    # =========================================================================
+    # 7. Exact Phase 6 Player Rating Consistency Tests
+    # =========================================================================
+    def test_08_player_rating_exact_consistency_phase6(self):
+        # 1. Argentina vs France: Lionel Messi (player 5503)
+        af_report = report_generation_service.assemble_report_data(self.MATCH_ARGENTINA_FRANCE)
+        messi_top = next((p for p in af_report.top_performers if p.player_id == 5503), None)
+        self.assertIsNotNone(messi_top, "Lionel Messi must be included in top performers for 3869685")
+        
+        messi_phase6 = player_analytics_service.get_player_analytics(self.MATCH_ARGENTINA_FRANCE, 5503)
+        self.assertEqual(messi_top.overall_rating, round(messi_phase6.rating.overall_rating, 2))
+        self.assertEqual(messi_top.overall_rating, 9.50)
+        self.assertEqual(messi_top.confidence, "HIGH")
+        self.assertEqual(messi_top.confidence, messi_phase6.rating.confidence.value)
+        self.assertEqual(messi_top.minutes_played, 120)
+        self.assertEqual(messi_top.minutes_played, messi_phase6.participation.minutes_played)
+
+        # 2. Canada vs Morocco: Sofyan Amrabat (player 5234)
+        cm_report = report_generation_service.assemble_report_data(self.MATCH_CANADA_MOROCCO)
+        amrabat_top = next((p for p in cm_report.top_performers if p.player_id == 5234), None)
+        self.assertIsNotNone(amrabat_top, "Sofyan Amrabat must be included in top performers for 3857276")
+
+        amrabat_phase6 = player_analytics_service.get_player_analytics(self.MATCH_CANADA_MOROCCO, 5234)
+        self.assertEqual(amrabat_top.overall_rating, round(amrabat_phase6.rating.overall_rating, 2))
+        self.assertEqual(amrabat_top.overall_rating, 9.00)
+        self.assertEqual(amrabat_top.confidence, "HIGH")
+        self.assertEqual(amrabat_top.minutes_played, 90)
+
+        # 3. Verify ALL top performers in both matches strictly match Phase 6
+        for rep, m_id in [(cm_report, self.MATCH_CANADA_MOROCCO), (af_report, self.MATCH_ARGENTINA_FRANCE)]:
+            for p in rep.top_performers:
+                p_p6 = player_analytics_service.get_player_analytics(m_id, p.player_id)
+                self.assertEqual(p.overall_rating, round(p_p6.rating.overall_rating, 2))
+                self.assertEqual(p.confidence, p_p6.rating.confidence.value)
+                self.assertEqual(p.minutes_played, p_p6.participation.minutes_played)
+
+    # =========================================================================
+    # 8. Security: Path Traversal & Cross-Match Isolation
+    # =========================================================================
+    def test_09_security_path_traversal_and_match_isolation(self):
+        # 1. Path traversal attempts
+        self.assertIsNone(report_generation_service.get_report(self.MATCH_CANADA_MOROCCO, "../3869685/some_report"))
+        self.assertIsNone(report_generation_service.get_report(self.MATCH_CANADA_MOROCCO, "..\\3869685\\some_report"))
+        self.assertIsNone(report_generation_service.get_report_pdf(self.MATCH_CANADA_MOROCCO, "../some_file"))
+        self.assertIsNone(report_generation_service.get_report_pdf(self.MATCH_CANADA_MOROCCO, "..\\some_file"))
+
+        # 2. Cross-match isolation: create report for Argentina, try to fetch via Canada match ID
+        af_saved = report_generation_service.generate_and_save_report(
+            self.MATCH_ARGENTINA_FRANCE, GenerateReportRequest(force_regenerate=True)
+        )
+        cross_fetch = report_generation_service.get_report(self.MATCH_CANADA_MOROCCO, af_saved.report_id)
+        self.assertIsNone(cross_fetch, "Report generated for match A must NOT be accessible via match B")
+
+    # =========================================================================
+    # 9. Cached Report Reuse and Forced Regeneration
+    # =========================================================================
+    def test_10_cached_report_reuse_and_force_regenerate(self):
+        # Generate and save report
+        r1 = report_generation_service.generate_and_save_report(
+            self.MATCH_CANADA_MOROCCO, GenerateReportRequest(force_regenerate=True)
+        )
+        self.assertIsNotNone(r1)
+
+        # Subsequent call without force_regenerate should reuse cached report
+        r2 = report_generation_service.generate_and_save_report(
+            self.MATCH_CANADA_MOROCCO, GenerateReportRequest(force_regenerate=False)
+        )
+        self.assertEqual(r1.report_id, r2.report_id)
+
+        # Force regenerate should produce new distinct report ID
+        r3 = report_generation_service.generate_and_save_report(
+            self.MATCH_CANADA_MOROCCO, GenerateReportRequest(force_regenerate=True)
+        )
+        self.assertNotEqual(r1.report_id, r3.report_id)
 
 
 if __name__ == "__main__":

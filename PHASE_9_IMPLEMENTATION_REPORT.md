@@ -81,17 +81,17 @@ The previous project directory `C:\Users\Public\e-RegragAI\` remains **100% unto
 - **Final Result**: Canada 1 - 2 Morocco
 - **Nominal Duration**: 90 minutes (`has_extra_time = False`, `has_shootout = False`)
 - **Data Availability**: Possession % is strictly classified as `NOT_PROVIDED` and displayed as `"N/A"` without artificial coercion to `0` or `0.0%`.
-- **Top Rated Performers**: Sofyan Amrabat (8.15, HIGH), Alistair Johnston (8.02, HIGH), Achraf Hakimi Mouh (7.98, HIGH).
+- **Top Rated Performers**: Sofyan Amrabat (9.00, HIGH), Alistair Johnston (8.90, HIGH), Achraf Hakimi Mouh (8.80, HIGH).
 - **Canonical Timeline Clocks**: Hakim Ziyech goal at $4'$, Youssef En-Nesyri goal at $23'$, stoppage-time events formatted with canonical $45+1'$ notation.
-- **Generated PDF**: Valid binary stream starting with `%PDF-1.4`, 11,452 bytes, multi-page layout.
+- **Generated PDF**: Valid binary stream starting with `%PDF-1.4`, 14,651 bytes, multi-page layout.
 
 ### 3.2 Extra-Time & Shootout Fixture: Argentina vs France (`3869685`)
 - **Final Result**: Argentina 3 - 3 France (Decided on Penalties)
 - **Duration**: 120 minutes (`has_extra_time = True`, `has_shootout = True`)
-- **Top Rated Performers**: Lionel Andrés Messi Cuccittini (8.84, HIGH), Enzo Fernandez (8.21, HIGH), Ángel Di María (8.05, HIGH).
+- **Top Rated Performers**: Lionel Andrés Messi Cuccittini (9.50, HIGH), Enzo Fernandez (9.00, HIGH), Aurélien Tchouaméni (8.90, HIGH).
 - **Canonical Timeline Clocks**: Messi goal at $108'$ (ET2), Mbappé goal at $118'$ (ET2), Montiel substitution at $120+1'$ (ET2 stoppage), followed by shootout penalties tagged with canonical $PEN$ clock notation.
 - **Penalty Shootout Segregation**: Period 5 shootout goals and saves are strictly excluded from regulation match statistics while preserved in chronological timeline and executive summary.
-- **Generated PDF**: Valid binary stream starting with `%PDF-1.4`, 13,658 bytes, multi-page layout.
+- **Generated PDF**: Valid binary stream starting with `%PDF-1.4`, 14,647 bytes, multi-page layout.
 
 ---
 
@@ -99,10 +99,10 @@ The previous project directory `C:\Users\Public\e-RegragAI\` remains **100% unto
 
 ### 4.1 Backend Test Suite
 - Executed `backend/tests/test_match_reports.py`:
-  - `Ran 7 tests in 18.519s: OK` (100% pass)
+  - `Ran 10 tests in 49.610s: OK` (100% pass)
 - Executed entire discovery suite across all test files (`python -m unittest discover -s backend/tests -p "test_*.py"`):
-  - **Total Tests:** 136 tests
-  - **Passed:** 136 tests (100%)
+  - **Total Tests:** 139 tests
+  - **Passed:** 139 tests (100%)
   - **Failed:** 0
   - **Errors:** 0
   - Zero regressions across Phases 1 through 9.

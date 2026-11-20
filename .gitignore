@@ -59,6 +59,7 @@ faiss_index/
 # Generated Match Reports & Temporary Files
 reports/
 generated_reports/
+audit_artifacts/
 *.pdf
 !backend/data/documents/gfcc-part-2.pdf
 temp/

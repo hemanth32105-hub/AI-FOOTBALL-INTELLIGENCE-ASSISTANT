@@ -1,5 +1,6 @@
 import io
 import os
+import re
 import json
 import uuid
 import logging
@@ -1149,28 +1150,57 @@ class ReportGenerationService:
         self, match_id: int, options: Optional[GenerateReportRequest] = None
     ) -> MatchReportOut:
         """Assembles report, builds PDF, caches JSON and PDF on disk, and returns report object."""
+        opts = options or GenerateReportRequest()
+
+        # If not forcing regeneration, reuse latest valid cached report if present
+        if not opts.force_regenerate:
+            existing = self.list_reports(match_id)
+            if existing:
+                latest = self.get_report(match_id, existing[0].report_id)
+                if latest:
+                    return latest
+
         report = self.assemble_report_data(match_id, options)
         pdf_bytes = self.generate_pdf_binary(report)
         return self._save_report(match_id, report, pdf_bytes)
 
     def get_report(self, match_id: int, report_id: str) -> Optional[MatchReportOut]:
-        """Loads cached report JSON from disk."""
-        json_file = self._get_match_reports_dir(match_id) / f"{report_id}.json"
+        """Loads cached report JSON from disk with strict match isolation and path traversal prevention."""
+        clean_id = re.sub(r"[^a-zA-Z0-9_\-]", "", report_id)
+        if not clean_id or clean_id != report_id:
+            return None
+
+        match_dir = self._get_match_reports_dir(match_id)
+        json_file = match_dir / f"{clean_id}.json"
         if not json_file.exists():
             return None
-        with open(json_file, "r", encoding="utf-8") as fp:
-            data = json.load(fp)
-            return MatchReportOut.model_validate(data)
+
+        try:
+            with open(json_file, "r", encoding="utf-8") as fp:
+                data = json.load(fp)
+                report = MatchReportOut.model_validate(data)
+                # Strict match boundary check
+                if report.match_id != match_id:
+                    return None
+                return report
+        except Exception as e:
+            logger.warning(f"Error parsing report {report_id} for match {match_id}: {e}")
+            return None
 
     def get_report_pdf(self, match_id: int, report_id: str) -> Optional[bytes]:
         """Loads cached report PDF binary from disk, regenerating if necessary."""
-        pdf_file = self._get_match_reports_dir(match_id) / f"{report_id}.pdf"
+        clean_id = re.sub(r"[^a-zA-Z0-9_\-]", "", report_id)
+        if not clean_id or clean_id != report_id:
+            return None
+
+        match_dir = self._get_match_reports_dir(match_id)
+        pdf_file = match_dir / f"{clean_id}.pdf"
         if pdf_file.exists():
             with open(pdf_file, "rb") as fp:
                 return fp.read()
 
         # If PDF is missing but JSON exists, regenerate
-        report = self.get_report(match_id, report_id)
+        report = self.get_report(match_id, clean_id)
         if report:
             pdf_bytes = self.generate_pdf_binary(report)
             with open(pdf_file, "wb") as fp:
