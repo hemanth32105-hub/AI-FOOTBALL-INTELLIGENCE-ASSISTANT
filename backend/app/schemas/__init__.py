@@ -18,6 +18,22 @@ from backend.app.schemas.team_analytics import (
     TeamComparisonItem,
     DataCoverageSummary,
 )
+from backend.app.schemas.tactical import (
+    ShotMarkerData,
+    ShotMapSummary,
+    ShotMapOut,
+    HeatmapCell,
+    HeatmapOut,
+    PassingNetworkNode,
+    PassingNetworkEdge,
+    PassingNetworkOut,
+    FormationPlayerPosition,
+    SubstitutePlayerData,
+    TeamFormationData,
+    TacticalFormationsOut,
+    TeamEventDistribution,
+    EventDistributionOut,
+)
 
 __all__ = [
     "HealthResponse",
@@ -39,4 +55,18 @@ __all__ = [
     "TeamAnalyticsSection",
     "TeamComparisonItem",
     "DataCoverageSummary",
+    "ShotMarkerData",
+    "ShotMapSummary",
+    "ShotMapOut",
+    "HeatmapCell",
+    "HeatmapOut",
+    "PassingNetworkNode",
+    "PassingNetworkEdge",
+    "PassingNetworkOut",
+    "FormationPlayerPosition",
+    "SubstitutePlayerData",
+    "TeamFormationData",
+    "TacticalFormationsOut",
+    "TeamEventDistribution",
+    "EventDistributionOut",
 ]

@@ -10,6 +10,7 @@ from backend.app.services.match_service import MatchService, match_service
 from backend.app.services.event_service import EventService, event_service
 from backend.app.services.match_statistics_service import MatchStatisticsService, match_statistics_service
 from backend.app.services.team_analytics_service import TeamAnalyticsService, team_analytics_service
+from backend.app.services.tactical_visualization_service import TacticalVisualizationService, tactical_visualization_service
 
 __all__ = [
     "DataRepository",
@@ -27,4 +28,6 @@ __all__ = [
     "match_statistics_service",
     "TeamAnalyticsService",
     "team_analytics_service",
+    "TacticalVisualizationService",
+    "tactical_visualization_service",
 ]

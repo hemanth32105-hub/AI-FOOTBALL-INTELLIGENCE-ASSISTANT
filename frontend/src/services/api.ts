@@ -9,6 +9,11 @@ import type {
   TeamLineupInfo,
   EventListResponse,
   TeamAnalyticsOut,
+  ShotMapOut,
+  HeatmapOut,
+  PassingNetworkOut,
+  TacticalFormationsOut,
+  EventDistributionOut,
 } from '../types/api';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
@@ -161,6 +166,97 @@ export async function getTeamAnalytics(
 ): Promise<TeamAnalyticsOut> {
   const response = await apiClient.get<TeamAnalyticsOut>(`/matches/${matchId}/team-analytics`, {
     params: { refresh },
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Retrieve match shot map with coordinates and xG values
+ */
+export async function getShotMap(
+  matchId: number,
+  filters?: {
+    team_id?: number;
+    player_id?: number;
+    period?: number;
+    outcome?: string;
+    include_shootout?: boolean;
+  },
+  signal?: AbortSignal
+): Promise<ShotMapOut> {
+  const response = await apiClient.get<ShotMapOut>(`/matches/${matchId}/tactical/shot-map`, {
+    params: filters,
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Retrieve spatial event heatmap cells
+ */
+export async function getHeatmap(
+  matchId: number,
+  filters?: {
+    team_id?: number;
+    player_id?: number;
+    category?: string;
+    period?: number;
+    grid_cols?: number;
+    grid_rows?: number;
+  },
+  signal?: AbortSignal
+): Promise<HeatmapOut> {
+  const response = await apiClient.get<HeatmapOut>(`/matches/${matchId}/tactical/heatmap`, {
+    params: filters,
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Retrieve team passing network with nodes and pairwise directed edges
+ */
+export async function getPassingNetwork(
+  matchId: number,
+  teamId: number,
+  filters?: {
+    period?: number;
+    completed_only?: boolean;
+    min_pass_threshold?: number;
+  },
+  signal?: AbortSignal
+): Promise<PassingNetworkOut> {
+  const response = await apiClient.get<PassingNetworkOut>(`/matches/${matchId}/tactical/passing-network`, {
+    params: { team_id: teamId, ...filters },
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Retrieve tactical starting formations and substitute benches
+ */
+export async function getFormations(
+  matchId: number,
+  signal?: AbortSignal
+): Promise<TacticalFormationsOut> {
+  const response = await apiClient.get<TacticalFormationsOut>(`/matches/${matchId}/tactical/formations`, {
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Retrieve tactical event distributions across match categories
+ */
+export async function getEventDistribution(
+  matchId: number,
+  period?: number,
+  signal?: AbortSignal
+): Promise<EventDistributionOut> {
+  const response = await apiClient.get<EventDistributionOut>(`/matches/${matchId}/tactical/event-distribution`, {
+    params: { period },
     signal,
   });
   return response.data;

@@ -103,9 +103,23 @@ The entire platform is strictly dynamic and match-driven:
   - Centralized MatchContext consumption: `/team-analytics` page consumes `useMatch()`, cleanly handles empty state when no match is selected, purges stale analytics synchronously on match change, and cancels in-flight async requests via `AbortController`.
   - Modular frontend dashboard with navigation tabs ('All Modules', 'Comparison', 'Attacking', 'Passing', 'Defending', 'Discipline', 'Territorial', 'Advanced'), dual-team comparative progress bars, methodology tooltips, dark tactical shimmer skeleton, and mathematical provenance panel.
   - Automated test suite: 39 backend tests passing (including 9 new team analytics unit/integration tests and ASGI endpoint tests), 15 frontend Vitest tests passing with 0 errors, production build passing with 0 errors.
-- [ ] **Phase 5: Tactical Visualizations** (NEXT)
-  - Custom SVG football pitch component (responsive, interactive), team formation plots, progressive carry vectors, and defensive heatmaps.
-- [ ] **Phase 6: Player Analytics**
+- [x] **Phase 5: Tactical Visualizations** (COMPLETED)
+  - Reusable SVG Football Pitch Component (`TacticalPitch.tsx`) strictly mapped to StatsBomb continuous coordinate system `[0, 120] x [0, 80]`, featuring canonical pitch geometry, penalty boxes, 6-yard areas, center circle ($R=9.15$), penalty spots, penalty arcs, corner arcs, and left-to-right attacking direction arrow.
+  - Interactive Shot Maps (`ShotMap.tsx`, `ShotMarker.tsx`, `ShotDetailPanel.tsx`): Shot markers with circle radius scaled to Expected Goals ($xG$), outcome color encoding (Goal: Emerald/Gold, Saved: Sky Blue, Blocked: Orange, Off Target: Rose), trajectory lines to destination coordinates on hover/selection, detailed shot inspector, KPI summary cards (Total Shots, Goals, xG, Avg xG, Accuracy %, Conversion %), and filters for team, period, outcome, and shootout kicks.
+  - Spatial Event Heatmaps (`TeamHeatmap.tsx`, `PlayerHeatmap.tsx`): Deterministic 2D grid spatial aggregation ($12 \times 8$ cells, $10 \times 10$ units), normalized density ($0.0 \rightarrow 1.0$) with heat color ramp, raw count vs density % toggle, cell hover inspector, category filters (All Events, Passes, Carries, Shots, Defensive Actions, Pressures, Recoveries, Interceptions, Tackles), and period filters with shootout excluded by default.
+  - Individual Player Heatmaps: Player selector dropdown from team starters/bench, event location density rendering, and strict methodological disclaimer distinguishing discrete event locations from continuous physical GPS tracking.
+  - Team Passing Networks (`PassingNetwork.tsx`): Player nodes positioned at average valid pass origin locations $(\bar{x}, \bar{y})$, directed passing edges with stroke thickness scaled to pass volume, completion rate % and count metrics, minimum pass volume threshold filter ($\ge 1, \ge 2, \ge 3, \ge 5, \ge 8$), completed passes only toggle, and interactive hover highlighting connected passing lines.
+  - Formation & Starting Positions (`FormationView.tsx`): Starting XI pitch placement from official StatsBomb `Starting XI` events mapped to canonical pitch coordinates, hyphenated formation labels (e.g. 4-3-3, 4-4-1-1), starters roster, and substitutes bench.
+  - Tactical Event Distribution (`EventDistribution.tsx`): Categorized event frequency comparison (Passes, Carries, Shots, Pressures, Tackles, Interceptions, Clearances, Recoveries, Blocks, Fouls, Aerial Duels) with proportional dual-team split bars.
+  - Dedicated backend endpoints under `/api/matches/{match_id}/tactical/`:
+    - `GET /shot-map`
+    - `GET /heatmap`
+    - `GET /passing-network`
+    - `GET /formations`
+    - `GET /event-distribution`
+  - Dedicated frontend page at `/tactical-viz` (and `/tactical`) consuming `useMatch()` with synchronous state invalidation, zero stale leakage, loading skeleton, error retry, and empty state.
+  - Comprehensive automated test suite: 56 backend unit/integration/ASGI tests passing (including 12 new tactical tests), 22 frontend Vitest tests passing with 0 errors, production build passing with 0 errors in 1.04s.
+- [ ] **Phase 6: Player Analytics** (NEXT)
   - Player profile benchmarks, Recharts multi-metric radar charts, shot maps with xG scaling, and spatial corridor touch heatmaps.
 - [ ] **Phase 7: Minute-by-Minute Analysis**
   - 60-second event chunking, dynamic match momentum wave algorithm, and substitution impact analysis.

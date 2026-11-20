@@ -233,4 +233,5 @@ export interface EventListResponse {
 }
 
 export * from './teamAnalytics';
+export * from './tactical';
 

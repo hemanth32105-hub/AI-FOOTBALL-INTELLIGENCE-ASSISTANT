@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from backend.app.api.health import router as health_router
 from backend.app.api.v1.competitions import router as competitions_router
 from backend.app.api.v1.matches import router as matches_router
+from backend.app.api.v1.tactical import router as tactical_router
 
 api_router = APIRouter()
 
@@ -11,3 +12,6 @@ api_router.include_router(health_router, tags=["Health"])
 # Include Phase 2 Football Data Engine routes
 api_router.include_router(competitions_router)
 api_router.include_router(matches_router)
+
+# Include Phase 5 Tactical Visualizations routes
+api_router.include_router(tactical_router)

@@ -18,6 +18,7 @@ export function App() {
             <Route path="/match-centre" element={<MatchCentrePage />} />
             <Route path="/team-analytics" element={<TeamAnalyticsPage />} />
             <Route path="/tactical-viz" element={<TacticalVizPage />} />
+            <Route path="/tactical" element={<TacticalVizPage />} />
             <Route path="/player-analytics" element={<PlayerAnalyticsPage />} />
             <Route path="/minute-analysis" element={<MinuteAnalysisPage />} />
             <Route path="/ai-intelligence" element={<AIIntelligencePage />} />
