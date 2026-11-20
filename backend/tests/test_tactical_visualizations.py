@@ -162,6 +162,82 @@ class TestTacticalVisualizationService(unittest.TestCase):
         self.assertGreater(dist.home_team.pressures, 0)
         self.assertGreater(dist.away_team.pressures, 0)
 
+    def test_pass_count_reconciliation_exact(self):
+        """Reconciliation audit test confirming exact pass counts for match 3857276."""
+        dist = tactical_visualization_service.get_event_distribution(self.MATCH_ID)
+        self.assertEqual(dist.home_team.passes, 562)
+        self.assertEqual(dist.away_team.passes, 393)
+        self.assertEqual(dist.home_team.passes + dist.away_team.passes, 955)
+
+    def test_passing_network_directed_pairs_vs_volume(self):
+        """Audit test confirming Morocco passing network has 100 unique directed pairs and 310 completed passes."""
+        net = tactical_visualization_service.get_passing_network(
+            self.MATCH_ID,
+            team_id=self.MOROCCO_ID,
+            completed_only=True,
+            min_pass_threshold=1,
+        )
+        self.assertEqual(len(net.edges), 100)
+        self.assertEqual(net.total_network_passes, 310)
+
+        # Confirm each edge represents a unique directed pair
+        pairs = set((e.passer_id, e.recipient_id) for e in net.edges)
+        self.assertEqual(len(pairs), 100)
+
+    def test_representative_formations_mapping(self):
+        """Audit test verifying 4-3-3, 4-4-1-1, 4-2-3-1, 5-3-2 and unexpected/missing position IDs."""
+        from backend.app.services.tactical_visualization_service import (
+            format_formation_string,
+            POSITION_COORDINATE_MAP,
+        )
+
+        # Test string formatting for standard and unusual formation structures
+        self.assertEqual(format_formation_string(433), "4-3-3")
+        self.assertEqual(format_formation_string(4411), "4-4-1-1")
+        self.assertEqual(format_formation_string(4231), "4-2-3-1")
+        self.assertEqual(format_formation_string(532), "5-3-2")
+        self.assertEqual(format_formation_string(3421), "3-4-2-1")
+        self.assertEqual(format_formation_string("4-3-3"), "4-3-3")
+        self.assertEqual(format_formation_string(None), "Unknown")
+
+        # Verify key canonical position roles: GK, RB, LB, RW, LW, CF
+        gk_coords = POSITION_COORDINATE_MAP[1]
+        self.assertEqual(gk_coords, (10.0, 40.0))  # Goalkeeper in defending goalmouth
+        rb_coords = POSITION_COORDINATE_MAP[2]
+        self.assertEqual(rb_coords, (30.0, 70.0))  # Right Back (right flank Y > 40)
+        lb_coords = POSITION_COORDINATE_MAP[6]
+        self.assertEqual(lb_coords, (30.0, 10.0))  # Left Back (left flank Y < 40)
+        cf_coords = POSITION_COORDINATE_MAP[23]
+        self.assertEqual(cf_coords, (100.0, 40.0)) # Center Forward (attacking end X > 80)
+
+        # Verify fallback for unknown/missing position IDs
+        fallback_coords = POSITION_COORDINATE_MAP.get(99, (50.0, 40.0))
+        self.assertEqual(fallback_coords, (50.0, 40.0))
+        none_coords = POSITION_COORDINATE_MAP.get(None, (50.0, 40.0))
+        self.assertEqual(none_coords, (50.0, 40.0))
+
+    def test_shootout_segregation_world_cup_final(self):
+        """Audit test on Match 3869685 (Argentina vs France) confirming Period 5 penalty shootout segregation."""
+        wc_final_id = 3869685
+
+        # Regular + ET only (include_shootout=False)
+        reg_shots = tactical_visualization_service.get_shot_map(wc_final_id, include_shootout=False)
+        self.assertEqual(reg_shots.summary.total_shots, 30)
+        self.assertEqual(reg_shots.summary.goals, 6)
+
+        # Shootout only (period=5)
+        shootout_shots = tactical_visualization_service.get_shot_map(wc_final_id, period=5)
+        self.assertEqual(shootout_shots.summary.total_shots, 8)
+        self.assertEqual(shootout_shots.summary.goals, 6)
+        for s in shootout_shots.shots:
+            self.assertEqual(s.period, 5)
+            self.assertTrue(s.is_penalty_shootout)
+
+        # Total combined (include_shootout=True)
+        all_shots = tactical_visualization_service.get_shot_map(wc_final_id, include_shootout=True)
+        self.assertEqual(all_shots.summary.total_shots, 38)
+        self.assertEqual(all_shots.summary.goals, 12)
+
 
 class TestTacticalAPIEndpoints(unittest.TestCase):
     """

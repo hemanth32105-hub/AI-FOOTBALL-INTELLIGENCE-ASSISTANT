@@ -92,9 +92,11 @@ Empirically audited across Periods 1 to 5:
   - Sofyan Amrabat: avg $(X=43.26, Y=40.87)$, 47 passes, 91.5% accuracy.
   - Nayef Aguerd: avg $(X=23.66, Y=61.10)$, 41 passes, 85.4% accuracy.
 - **Event Distribution:**
-  - Passes: Canada 560 vs Morocco 395
-  - Pressures: Canada 140 vs Morocco 165
-  - Tackles: Canada 18 vs Morocco 24
+  - Passes: Canada 562 vs Morocco 393
+  - Pressures: Canada 135 vs Morocco 154
+  - Tackles: Canada 12 vs Morocco 27
+  - Interceptions: Canada 10 vs Morocco 13
+  - Clearances: Canada 12 vs Morocco 29
 
 ### Fixture 2: Argentina vs France (Match 3869685 — World Cup 2022 Final)
 - **Regular Time + Extra Time (Periods 1–4):** 30 shots, 6 goals (3-3).
@@ -108,15 +110,15 @@ Empirically audited across Periods 1 to 5:
 
 ### Backend Unit & Integration Tests (Python 3.12 / unittest)
 ```
-Ran 56 tests in 3.682s
+Ran 60 tests in 4.382s
 OK
 - test_data_engine.py: 20 passed
 - test_health.py: 1 passed
 - test_live_statsbomb.py: 6 passed
 - test_match_statistics.py: 8 passed
 - test_team_analytics.py: 9 passed
-- test_tactical_visualizations.py: 12 passed
-TOTAL: 56/56 PASSING (0 FAILURES, 0 ERRORS)
+- test_tactical_visualizations.py: 16 passed
+TOTAL: 60/60 PASSING (0 FAILURES, 0 ERRORS)
 ```
 
 ### Frontend Integration Tests (React 19 / Vitest)

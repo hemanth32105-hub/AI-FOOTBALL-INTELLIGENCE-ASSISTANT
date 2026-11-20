@@ -266,10 +266,13 @@ export const TeamHeatmap: React.FC<TeamHeatmapProps> = ({
             </div>
           </div>
 
-          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
+          <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 text-[11px] text-slate-400 space-y-1.5">
             <span className="font-semibold text-slate-300 block">Methodological Note</span>
             <p>
               StatsBomb events are discrete event recordings (passes, shots, touches). This heatmap represents spatial on-ball frequency, not physical player distance tracking.
+            </p>
+            <p className="text-slate-500 text-[10px]">
+              Relative density (%) is normalized to this selection's peak cell count ({data.max_cell_count} events). For direct absolute volume comparison between teams, switch display to 'Raw Counts'.
             </p>
           </div>
         </div>

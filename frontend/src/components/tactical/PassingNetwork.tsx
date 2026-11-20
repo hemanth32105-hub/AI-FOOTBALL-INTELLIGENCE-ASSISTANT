@@ -340,11 +340,11 @@ export const PassingNetwork: React.FC<PassingNetworkProps> = ({
               Team Network Volume
             </h4>
             <div className="flex justify-between">
-              <span className="text-slate-400">Active Passing Edges:</span>
+              <span className="text-slate-400">Unique Passing Links (Directed Pairs):</span>
               <span className="font-mono font-bold text-white">{data.edges.length}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-400">Total Network Passes:</span>
+              <span className="text-slate-400">Completed Passes Represented:</span>
               <span className="font-mono font-bold text-indigo-400">{data.total_network_passes}</span>
             </div>
           </div>

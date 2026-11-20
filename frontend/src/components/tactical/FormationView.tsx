@@ -55,7 +55,7 @@ export const FormationView: React.FC<FormationViewProps> = ({ data }) => {
         <div className="lg:col-span-2">
           <TacticalPitch
             title={`${teamData.team_name} Starting XI (${teamData.formation})`}
-            subtitle="Official StatsBomb lineup formation. Attacking Left-to-Right."
+            subtitle="Schematic formation layout mapped from official starting roles. Attacking Left-to-Right."
             theme="tactical"
           >
             {teamData.starters.map((player) => {

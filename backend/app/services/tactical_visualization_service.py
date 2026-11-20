@@ -711,6 +711,7 @@ class TacticalVisualizationService:
         metadata = {
             "coordinate_system": "StatsBomb Standard Pitch [0, 120] x [0, 80]",
             "source": "StatsBomb Starting XI events & Lineup files",
+            "representation_type": "Schematic role-based display coordinates mapped from official StatsBomb position IDs (1-25). Not actual recorded physical GPS coordinates.",
         }
 
         return TacticalFormationsOut(
