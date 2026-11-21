@@ -51,6 +51,12 @@ const TestConsumer: React.FC = () => {
       <button data-testid="select-303" onClick={() => selectMatch(303)}>
         Select 303
       </button>
+      <button data-testid="select-canada" onClick={() => selectMatch(3857276)}>
+        Select Canada
+      </button>
+      <button data-testid="select-argentina" onClick={() => selectMatch(3869685)}>
+        Select Argentina
+      </button>
       <button data-testid="clear-match" onClick={() => clearSelectedMatch()}>
         Clear Match
       </button>
@@ -403,5 +409,75 @@ describe('React MatchContext & MatchProvider Genuine Integration Suite', () => {
 
     // Unmounting should trigger cleanup without error
     expect(() => unmount()).not.toThrow();
+  });
+
+  it('10. Rapid match switching between Canada-Morocco (3857276) and Argentina-France (3869685) without stale leakage', async () => {
+    vi.spyOn(api, 'getMatchDetails').mockImplementation(async (id: number) => {
+      if (id === 3857276) return createMockMatch(3857276, 'Canada', 'Morocco') as any;
+      if (id === 3869685) return createMockMatch(3869685, 'Argentina', 'France') as any;
+      return createMockMatch(id, 'Team A', 'Team B') as any;
+    });
+    vi.spyOn(api, 'getMatchStatistics').mockImplementation(async (id: number) => {
+      if (id === 3857276) {
+        const s = createMockStats(3857276) as any;
+        s.home_team.shots = 5;
+        s.away_team.shots = 7;
+        return s;
+      }
+      if (id === 3869685) {
+        const s = createMockStats(3869685) as any;
+        s.home_team.shots = 20;
+        s.away_team.shots = 10;
+        return s;
+      }
+      return createMockStats(id) as any;
+    });
+    vi.spyOn(api, 'getMatchLineups').mockResolvedValue([] as any);
+    vi.spyOn(api, 'getMatchEvents').mockResolvedValue({ events: [] } as any);
+    vi.spyOn(api, 'getMatchAvailability').mockResolvedValue({ metadata: 'AVAILABLE' } as any);
+
+    render(
+      <MatchProvider>
+        <TestConsumer />
+      </MatchProvider>
+    );
+
+    // 1. Select Canada vs Morocco (3857276)
+    act(() => {
+      screen.getByTestId('select-canada').click();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('match-id').textContent).toBe('3857276');
+      expect(screen.getByTestId('match-name').textContent).toBe('Canada');
+      expect(screen.getByTestId('stats-shots').textContent).toBe('5');
+    });
+
+    // 2. Rapidly switch to Argentina vs France (3869685)
+    act(() => {
+      screen.getByTestId('select-argentina').click();
+    });
+
+    // Synchronous state purge must immediately eliminate Canada data
+    expect(screen.getByTestId('match-name').textContent).toBe('no-match');
+    expect(screen.getByTestId('stats-shots').textContent).toBe('no-stats');
+
+    // Wait for Argentina to resolve
+    await waitFor(() => {
+      expect(screen.getByTestId('match-id').textContent).toBe('3869685');
+      expect(screen.getByTestId('match-name').textContent).toBe('Argentina');
+      expect(screen.getByTestId('stats-shots').textContent).toBe('20');
+    });
+
+    // 3. Switch back to Canada vs Morocco (3857276)
+    act(() => {
+      screen.getByTestId('select-canada').click();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('match-id').textContent).toBe('3857276');
+      expect(screen.getByTestId('match-name').textContent).toBe('Canada');
+      expect(screen.getByTestId('stats-shots').textContent).toBe('5');
+    });
   });
 });

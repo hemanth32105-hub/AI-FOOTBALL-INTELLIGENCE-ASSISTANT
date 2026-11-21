@@ -63,7 +63,10 @@ export const AIIntelligencePage: React.FC = () => {
 
   // 2. Load Conversations for current match
   const fetchConversations = useCallback(async () => {
-    if (!selectedMatch) return;
+    if (!selectedMatch) {
+      setConversations([]);
+      return;
+    }
     try {
       const convList = await getAIConversations(selectedMatch.match_id);
       setConversations(convList);

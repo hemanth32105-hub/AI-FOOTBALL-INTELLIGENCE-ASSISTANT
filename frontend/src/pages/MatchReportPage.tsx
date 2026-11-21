@@ -40,6 +40,8 @@ export const MatchReportPage: React.FC = () => {
       const controller = new AbortController();
       abortControllerRef.current = controller;
 
+      // Synchronously clear previous report so stale match data is not visible
+      setReport(null);
       setIsLoading(true);
       setError(null);
 
