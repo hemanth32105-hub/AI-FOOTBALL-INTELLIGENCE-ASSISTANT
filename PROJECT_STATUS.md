@@ -166,7 +166,7 @@ The entire platform is strictly dynamic and match-driven:
 - [x] **Phase 8: AI Football Intelligence** (COMPLETED)
   - Core AI engine under `backend/app/ai_engine/`: non-blocking Ollama client (`ollama_client.py`), FAISS CPU vector retrieval over GFCC coaching documents (`coaching_rag.py`), regex/intent classifier (`intent_detector.py`), multi-service analytical evidence extractor (`evidence_orchestrator.py`), JSON session persistence (`conversation_service.py`), and master orchestrator (`ai_intelligence_service.py`).
   - Dual RAG Pipeline: Coaching RAG with 37 semantic sections across 32 pages of the official GFCC Part 2 course textbook (`gfcc-part-2.pdf`) citing document name, page number, and similarity score; Match Knowledge RAG extracting exact StatsBomb metrics across Phases 1–7.
-  - Zero hallucination policy: deterministic structured fallback engine active whenever local Ollama is offline or experiences hardware memory limits, guaranteeing 100% evidence-grounded tactical responses.
+  - Source-grounded reliability architecture: deterministic structured fallback engine active whenever local Ollama is offline or unconfigured, ensuring evidence-grounded tactical responses with citations, while numeric metrics remain strictly calculated by deterministic backend services.
   - Canonical match clocks: strictly enforces canonical notation ($45+1'$, $90+2'$, $105+1'$, $120+1'$, $PEN$).
   - Dedicated backend endpoints under `/api/ai`: `/status`, `/models`, `/config`, `/config/model`, `/chat`, `/chat/stream`, `/conversations`, `/conversations/{id}`, `/rag/reindex`.
   - Comprehensive frontend workspace at `/ai-intelligence` (and `/ai`):

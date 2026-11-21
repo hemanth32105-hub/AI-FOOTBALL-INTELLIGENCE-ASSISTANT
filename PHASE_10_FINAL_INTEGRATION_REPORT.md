@@ -17,7 +17,7 @@ Spanning Phases 0 through 9, the platform transitions from an initial single-fil
 - A high-performance **FastAPI (Python 3.12)** analytical backend with modular domain services, mathematical metric calculators, FAISS vector retrieval engine, non-blocking Ollama client, and ReportLab publication-quality PDF generation engine.
 - A reactive **React 18 + Vite + TypeScript + Tailwind CSS** frontend featuring 7 modular workspaces (Match Centre, Team Analytics, Tactical Visualizations, Player Analytics, Minute-by-Minute Analysis, AI Football Intelligence, and Professional Match Reports).
 - Strict, zero-leakage **Centralized MatchContext** with active sequence tracking and synchronous cache purges.
-- Zero-hallucination **Evidence Orchestrator** guaranteeing that all AI commentary, tactical insights, and statistical comparisons strictly ground into verified StatsBomb Open Data and FIFA coaching literature.
+- Source-grounded **Evidence Orchestrator** guaranteeing that all AI commentary, tactical insights, and statistical comparisons strictly ground into verified StatsBomb Open Data and FIFA coaching literature with deterministic offline fallbacks.
 
 All 10 project phases are complete, harmonized, and verified across automated regression suites, manual end-to-end user workflows, domain metric reconciliation tables, and security boundary assertions.
 
@@ -27,7 +27,7 @@ All 10 project phases are complete, harmonized, and verified across automated re
 
 | Checkpoint | Expected Condition | Audit Result | Status |
 | :--- | :--- | :--- | :--- |
-| **Original Workspace Isolation** | `C:\Users\Public\e-RegragAI\` unmodified | Zero files modified, moved, or deleted. Last write timestamp unchanged (`26-07-2026`). | **VERIFIED** |
+| **Original Workspace Isolation** | `C:\Users\Public\e-RegragAI\` unmodified | Zero files modified, moved, or deleted. Last write timestamp unchanged (`26-07-2026 11:38:52`). | **VERIFIED** |
 | **Version 2 Workspace** | `C:\Users\Public\e-RegragAI-V2\` | Fully isolated Git repository on branch `master`. | **VERIFIED** |
 | **Baseline Git Commit** | `9637eb7` | Clean baseline verified prior to Phase 10 execution. | **VERIFIED** |
 | **Cross-Project Coupling** | Zero relative imports to `../e-RegragAI` | Full codebase search confirms zero direct references or runtime imports. | **VERIFIED** |
@@ -80,7 +80,7 @@ All 8 primary end-to-end analytical workflows have been systematically audited:
 
 ### Workflow G: AI Football Intelligence & Coaching RAG
 - **Action:** User queries the tactical assistant on `/ai-intelligence`.
-- **Verification:** Intent classifier categorizes queries into 7 distinct tactical intents. Dual-RAG engine provides verified StatsBomb evidence chips and official GFCC Part 2 coaching textbook citations (document, page, and similarity score). Deterministic offline fallback engages seamlessly when Ollama is offline. Strict match boundary isolation ensures Argentina/France metrics never leak into Canada/Morocco chat context.
+- **Verification:** Intent classifier categorizes queries into 8 distinct tactical intents. Dual-RAG engine provides verified StatsBomb evidence chips and official GFCC Part 2 coaching textbook citations (document, page, and similarity score). Deterministic offline fallback engages seamlessly when Ollama is offline. Strict match boundary isolation ensures Argentina/France metrics never leak into Canada/Morocco chat context.
 
 ### Workflow H: Professional Match Report Generation & PDF Export
 - **Action:** User navigates to `/match-reports` and clicks "Download PDF".
@@ -152,7 +152,47 @@ Both benchmark fixtures were verified across all 5 core domain services and the 
 
 ---
 
-## 6. Data Availability, Honesty & Clock Integrity
+## 6. AI Intent Preservation & Reliability Verification
+
+### 6.1 Complete Eight-Intent Registry Verification
+The AI engine implements exactly **eight** distinct tactical intents in `backend/app/ai_engine/intent_detector.py`. All eight intents are actively routed in `AIFootballIntelligenceService.process_chat()` and validated by dedicated unit tests in `backend/tests/test_ai_intelligence.py`:
+
+| Intent Identifier | Core Regex / Trigger Keywords | Evidence Orchestration Routing | Test Method in `test_ai_intelligence.py` | Status |
+| :--- | :--- | :--- | :--- | :---: |
+| `GENERAL_MATCH_ANALYSIS` | `summary`, `overview`, `recap`, `what happened`, `result` | Full match facts, team stats, key turning points | `test_01_intent_general_match_summary` | **ACTIVE** |
+| `TEAM_ANALYSIS` | `possession`, `shots`, `xg`, `passes`, `corners`, `team stats` | Attacking, passing, defensive metrics | `test_02_intent_team_analysis` | **ACTIVE** |
+| `PLAYER_ANALYSIS` | `individual player`, `player rating`, `performance`, `radar` | Player profile, participation, deterministic rating | `test_03_intent_player_analysis` | **ACTIVE** |
+| `PLAYER_COMPARISON` | `compare`, `versus`, `vs`, `who was better` | Comparative dual-player metrics and radar dimensions | `test_04_intent_player_comparison` | **ACTIVE** |
+| `TACTICAL_ANALYSIS` | `tactics`, `formation`, `shape`, `pass network`, `pressing`, `block` | Starting formations, spatial shapes, passing networks | `test_05_intent_tactical_analysis` | **ACTIVE** |
+| `MINUTE_ANALYSIS` | `minute`, `chronology`, `momentum`, `timeline`, `stoppage` | Minute-slice momentum, turning points, match clocks | `test_06_intent_minute_analysis` | **ACTIVE** |
+| `COACHING_RECOMMENDATION` | `coach`, `drill`, `training`, `youth`, `principles`, `gfcc` | FAISS vector search across `gfcc-part-2.pdf` (Top-3) | `test_07_intent_coaching_recommendation` | **ACTIVE** |
+| `DATA_AVAILABILITY` | `data coverage`, `tracking data`, `missing metrics`, `confidence` | Resource availability status, confidence tiers | `test_08_intent_data_availability` | **ACTIVE** |
+
+*Note: All eight intents remain intact and reachable. Earlier references to a "seven-intent detector" were typographical and have been formally corrected to eight.*
+
+### 6.2 AI Reliability Architecture & Remaining Limitations
+The platform avoids unverified AI claims through a multi-layered reliability architecture:
+1. **Deterministic Numeric Computation:** All numerical analytics, pass completion rates, PPDA values, field tilt calculations, and player ratings are computed strictly in Python mathematical domain services. Large language models are never used to compute or estimate numeric metrics.
+2. **Source-Grounded Prompt Assembly:** User queries trigger `EvidenceOrchestrator`, which injects verified StatsBomb match facts and exact FAISS semantic citations (`gfcc-part-2.pdf` page numbers and excerpts) into the model's system context.
+3. **Evidence & Citation Traceability:** AI responses return structured `EvidenceItem` chips and `CoachingCitation` objects, allowing users to trace every claim to its underlying data or textbook source.
+4. **Deterministic Offline Fallback:** When Ollama is offline, unreachable, or under-resourced, the system bypasses the generative model entirely, synthesizing a deterministic markdown response directly from the structured evidence dictionary (`_build_offline_fallback`).
+5. **Generative AI Limitations:** While grounding prompts and temperature constraints ($T=0.3$) tightly constrain model outputs, narrative phrasing generated by probabilistic language models (`llama2`, `mistral`) retains inherent synthesis variability. Consequently, critical tactical conclusions should always be cross-referenced with the deterministic tables and visualizations in the corresponding analytical modules.
+
+---
+
+## 7. Visual Inspection Verification & Explicit Limitations
+
+### 7.1 Visual Inspection Verification Scope
+To maintain complete audit honesty, the visual inspection coverage is explicitly documented below:
+
+- **Live Browser Execution:** Live, interactive browser-based visual inspection across desktop/mobile viewports (e.g., via Playwright, Puppeteer, or browser subagent sessions) was **NOT performed** during Phase 10. No live browser screenshot captures were recorded.
+- **Automated DOM Component Tests:** Component layout, element rendering, tab switching, and state transitions were verified using `@testing-library/react` and Vitest across **51 automated tests** in `frontend/src/tests/`.
+- **Production Build & Linter Validation:** The full React 18 / TypeScript / Tailwind CSS frontend was compiled via `tsc -b && vite build` (2,675 modules transformed, 0 build errors) and linted via `oxlint` (110 files scanned, 0 lint errors).
+- **PDF Visual Rendering:** Publication-quality PDF generation was verified visually and programmatically using PyMuPDF-rendered PNGs of the generated PDF reports stored under `C:\Users\Public\e-RegragAI-V2\audit_artifacts\rendered_pages\` for fixtures `3857276` and `3869685`.
+
+---
+
+## 8. Data Availability, Honesty & Clock Integrity
 
 1. **Possession Percentage:** StatsBomb Open Data event streams do not log continuous time-in-possession. The platform strictly marks possession as `NOT_PROVIDED` (`ResourceStatus.NOT_PROVIDED` / "N/A"), refusing to calculate inaccurate proxies from pass counts.
 2. **Canonical Stoppage Clocks:** Standard elapsed minute representations are strictly mapped to conventional football match notation:
@@ -166,7 +206,7 @@ Both benchmark fixtures were verified across all 5 core domain services and the 
 
 ---
 
-## 7. Security, Sandboxing & Boundaries
+## 9. Security, Sandboxing & Boundaries
 
 1. **Path Traversal Protection:** Report retrieval endpoints validate filename patterns against a strict regular expression `r"^rep-\d+-[a-f0-9]{8}\.(json|pdf)$"`. Requests attempting `../` or arbitrary relative paths are rejected immediately with HTTP 400.
 2. **Strict Match Boundary Isolation:** Requests for reports must match the URL path's `match_id`. Cross-match report access attempts raise HTTP 404.
@@ -174,9 +214,9 @@ Both benchmark fixtures were verified across all 5 core domain services and the 
 
 ---
 
-## 8. Test Telemetry & Regression Execution Audit
+## 10. Test Telemetry & Regression Execution Audit
 
-### 8.1 Backend Test Regression Recovery
+### 10.1 Backend Test Regression Recovery
 During initial Phase 10 execution under standard sandbox isolation (`BypassSandbox: false`), the backend test runner stalled at `test_19_api_response_validation` in `backend/tests/test_data_engine.py`.
 
 - **Root Cause:** Starlette / FastAPI's `TestClient` initializes an internal Windows loopback socket (`127.0.0.1:56445`). In standard sandbox mode on Windows, loopback network calls across threads are blocked by sandbox isolation policies without throwing immediate connection errors, causing synchronous test requests to wait indefinitely.
@@ -187,7 +227,7 @@ During initial Phase 10 execution under standard sandbox isolation (`BypassSandb
   ```
 - **Backend Result:** **147 tests executed, 147 passed (0 failures, 0 errors) in 94.178s**.
 
-### 8.2 Full Regression Test Telemetry
+### 10.2 Full Regression Test Telemetry
 
 | Test Suite | Discovery Count | Passed | Failed | Duration | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -216,7 +256,7 @@ During initial Phase 10 execution under standard sandbox isolation (`BypassSandb
 
 ---
 
-## 9. Defect & Resolution Log
+## 11. Defect & Resolution Log
 
 | ID | Severity | Module | Description | Resolution | Status |
 | :---: | :---: | :---: | :--- | :--- | :---: |
@@ -226,7 +266,7 @@ During initial Phase 10 execution under standard sandbox isolation (`BypassSandb
 
 ---
 
-## 10. Production Readiness & Sign-Off
+## 12. Production Readiness & Sign-Off
 
 The **e-RegragAI V2 — AI Football Intelligence Platform** satisfies every architectural, analytical, security, and performance criteria specified across Phases 0 through 10.
 
