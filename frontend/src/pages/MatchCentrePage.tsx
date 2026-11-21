@@ -185,7 +185,7 @@ export const MatchCentrePage: React.FC = () => {
       />
 
       {/* Cascading Match Selection Toolbar */}
-      <Card pitchAccent className="p-4 md:p-6 bg-[#08100c]/90">
+      <Card pitchAccent className="relative z-20 p-4 md:p-6 bg-[#08100c]/90">
         <div className="space-y-4">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-end gap-4">
             <CompetitionSelector
