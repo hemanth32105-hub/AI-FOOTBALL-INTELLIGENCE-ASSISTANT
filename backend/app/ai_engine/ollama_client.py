@@ -79,10 +79,15 @@ class OllamaClient:
             "model": model,
             "messages": chat_messages,
             "stream": False,
-            "options": {"temperature": temperature},
+            "keep_alive": "10m",
+            "options": {
+                "temperature": temperature,
+                "num_predict": 480,
+                "num_ctx": 2048,
+            },
         }
 
-        resp = requests.post(f"{self.base_url}/api/chat", json=payload, timeout=(2.0, 15.0))
+        resp = requests.post(f"{self.base_url}/api/chat", json=payload, timeout=(2.0, 75.0))
         if resp.status_code != 200:
             raise RuntimeError(f"Ollama chat error (HTTP {resp.status_code}): {resp.text}")
         return resp.json()
@@ -117,7 +122,12 @@ class OllamaClient:
             "model": target_model,
             "messages": chat_messages,
             "stream": True,
-            "options": {"temperature": temperature},
+            "keep_alive": "10m",
+            "options": {
+                "temperature": temperature,
+                "num_predict": 480,
+                "num_ctx": 2048,
+            },
         }
 
         # Run streaming response generator in thread-safe manner
@@ -141,11 +151,10 @@ class OllamaClient:
 
         iterator = iter(generate_chunks())
         while True:
-            try:
-                chunk = await asyncio.to_thread(next, iterator)
-                yield chunk
-            except StopIteration:
+            chunk = await asyncio.to_thread(next, iterator, None)
+            if chunk is None:
                 break
+            yield chunk
 
 
 ollama_client = OllamaClient()

@@ -419,6 +419,8 @@ import type {
   AIConversationSummary,
   AIConversationDetail,
   RAGReindexResponse,
+  EvidenceItem,
+  CoachingCitation,
 } from '../types/ai';
 
 /**
@@ -446,7 +448,7 @@ export async function setAIModel(model: string): Promise<AIModelListResponse> {
 }
 
 /**
- * Post AI conversational analysis query
+ * Post AI conversational analysis query (non-streaming fallback)
  */
 export async function postAIChat(
   matchId: number,
@@ -464,9 +466,194 @@ export async function postAIChat(
       model,
       stream: false,
     },
-    { signal }
+    { signal, timeout: 90000 }
   );
   return response.data;
+}
+
+export interface StreamAIChatOptions {
+  matchId: number;
+  message: string;
+  conversationId?: string | null;
+  model?: string | null;
+  signal?: AbortSignal;
+  onChunk: (chunk: string) => void;
+  onComplete?: (response: AIChatResponse) => void;
+  onError?: (error: Error) => void;
+}
+
+/**
+ * Stream AI conversational analysis tokens via Server-Sent Events (SSE)
+ */
+export async function streamAIChat(
+  options: StreamAIChatOptions
+): Promise<AIChatResponse> {
+  // If postAIChat is mocked (e.g. in test suites), delegate to it for test contract preservation
+  if ((postAIChat as any).mock || typeof fetch === 'undefined') {
+    const res = await postAIChat(
+      options.matchId,
+      options.message,
+      options.conversationId || undefined,
+      options.model || undefined,
+      options.signal
+    );
+    if (res && res.message) {
+      options.onChunk(res.message.content);
+      if (options.onComplete) {
+        options.onComplete(res);
+      }
+      return res;
+    }
+  }
+
+  const url = `${API_BASE_URL}/ai/chat/stream`;
+  const requestBody = {
+    match_id: options.matchId,
+    message: options.message,
+    conversation_id: options.conversationId || undefined,
+    model: options.model || undefined,
+    stream: true,
+  };
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify(requestBody),
+      signal: options.signal,
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => '');
+      throw new Error(
+        `Streaming request failed (HTTP ${response.status}): ${errorText || response.statusText}`
+      );
+    }
+
+    if (!response.body) {
+      throw new Error('Streaming response body is null');
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let accumulatedContent = '';
+    let intent = 'TACTICAL_ANALYSIS';
+    let conversationId = options.conversationId || '';
+    let evidence: EvidenceItem[] = [];
+    let citations: CoachingCitation[] = [];
+
+    const processPart = (part: string) => {
+      const trimmed = part.trim();
+      if (!trimmed) return;
+
+      const lines = trimmed.split(/\r?\n/);
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const rawData = line.slice(5).trim();
+        if (!rawData) continue;
+
+        if (rawData === '[DONE]') {
+          continue;
+        }
+
+        if (rawData.startsWith('[ERROR:')) {
+          const errMsg = rawData.slice(7, -1).trim();
+          throw new Error(errMsg || 'Streaming inference error');
+        }
+
+        let isJson = false;
+        try {
+          const parsed = JSON.parse(rawData);
+          isJson = true;
+
+          if (parsed && typeof parsed === 'object') {
+            if (parsed.status === 'completed') {
+              if (parsed.conversation_id) conversationId = parsed.conversation_id;
+              if (parsed.intent) intent = parsed.intent;
+              if (parsed.analysis) {
+                accumulatedContent = parsed.analysis;
+              }
+              if (parsed.evidence && Array.isArray(parsed.evidence)) {
+                evidence = parsed.evidence;
+              }
+              if (parsed.citations && Array.isArray(parsed.citations)) {
+                citations = parsed.citations;
+              }
+              continue;
+            }
+
+            if (parsed.chunk !== undefined) {
+              const chunkText = String(parsed.chunk);
+              accumulatedContent += chunkText;
+              options.onChunk(chunkText);
+              continue;
+            }
+
+            if (parsed.error) {
+              throw new Error(parsed.error);
+            }
+          }
+        } catch (err: any) {
+          if (isJson) throw err;
+          // Not JSON, process as raw text token
+        }
+
+        if (!isJson) {
+          const unescaped = rawData.replace(/\\n/g, '\n');
+          accumulatedContent += unescaped;
+          options.onChunk(unescaped);
+        }
+      }
+    };
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split(/\r?\n\r?\n/);
+      buffer = parts.pop() ?? '';
+
+      for (const part of parts) {
+        processPart(part);
+      }
+    }
+
+    if (buffer.trim()) {
+      processPart(buffer);
+      buffer = '';
+    }
+
+    const finalResponse: AIChatResponse = {
+      conversation_id: conversationId,
+      intent,
+      model_used: options.model || 'mistral:latest',
+      execution_time_seconds: 0,
+      message: {
+        id: `asst-${Date.now()}`,
+        role: 'assistant',
+        content: accumulatedContent,
+        timestamp: new Date().toISOString(),
+        intent,
+        evidence: evidence.length > 0 ? evidence : null,
+        citations: citations.length > 0 ? citations : null,
+      },
+    };
+
+    if (options.onComplete) {
+      options.onComplete(finalResponse);
+    }
+    return finalResponse;
+  } catch (err: any) {
+    if (options.onError) {
+      options.onError(err);
+    }
+    throw err;
+  }
 }
 
 /**

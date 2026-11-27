@@ -189,6 +189,69 @@ class TestAIFootballIntelligence(unittest.TestCase):
         self.assertIn("TEAM STATISTICS", fallback)
         self.assertIn("FORMATIONS & SHAPE", fallback)
 
+    # =========================================================================
+    # 7. Phase 35 Player Evidence & Chronology Regression Tests
+    # =========================================================================
+    def test_16_intent_player_extraction_without_known_players(self):
+        """Verify Messi and Mbappé are extracted without known_players across spellings."""
+        q1 = "Compare Lionel Messi and Kylian Mbappe in the final."
+        res1 = intent_detector.detect(q1)
+        self.assertEqual(res1.intent, "PLAYER_COMPARISON")
+        p1_lower = [p.lower() for p in res1.players_mentioned]
+        self.assertTrue(any("messi" in p for p in p1_lower), f"Messi missing from {res1.players_mentioned}")
+        self.assertTrue(any("mbapp" in p for p in p1_lower), f"Mbappé missing from {res1.players_mentioned}")
+
+        q2 = "How did Lionel Messi and Kylian Mbappé perform?"
+        res2 = intent_detector.detect(q2)
+        p2_lower = [p.lower() for p in res2.players_mentioned]
+        self.assertTrue(any("messi" in p for p in p2_lower), f"Messi missing from {res2.players_mentioned}")
+        self.assertTrue(any("mbapp" in p for p in p2_lower), f"Mbappé missing from {res2.players_mentioned}")
+
+    def test_17_evidence_orchestrator_fetches_named_players(self):
+        """Verify Messi ID 5503 and Mbappé ID 3009 stats are attached to evidence."""
+        intent = intent_detector.detect("Compare Lionel Messi and Kylian Mbappe in the final.")
+        evidence = evidence_orchestrator.get_match_evidence(self.MATCH_ARGENTINA_FRANCE, detected_intent=intent)
+        items = evidence.get("evidence_items", [])
+        player_metrics = [it.metric for it in items if it.category == "player_stats"]
+
+        self.assertTrue(any("Messi" in m for m in player_metrics), "Messi metrics not in evidence items")
+        self.assertTrue(any("Mbapp" in m for m in player_metrics), "Mbappé metrics not in evidence items")
+
+        has_shots = any("Shots" in m for m in player_metrics)
+        has_passes = any("Passes" in m for m in player_metrics)
+        has_goals = any("Goals" in m for m in player_metrics)
+        self.assertTrue(has_shots, "Player shots metric missing from evidence")
+        self.assertTrue(has_passes, "Player passes metric missing from evidence")
+        self.assertTrue(has_goals, "Player goals metric missing from evidence")
+
+    def test_18_chronology_captures_extra_time_and_penalties(self):
+        """Verify chronology retrieves events past minute 71, extra time, and shootout."""
+        evidence = evidence_orchestrator.get_match_evidence(self.MATCH_ARGENTINA_FRANCE)
+        items = evidence.get("evidence_items", [])
+        event_metrics = [it.metric for it in items if it.category == "minute_events"]
+        event_contexts = [it.context or "" for it in items if it.category == "minute_events"]
+
+        self.assertGreater(len(event_metrics), 15, "Chronology did not retrieve late-match events")
+        all_text = " ".join(event_metrics) + " " + " ".join(event_contexts)
+        self.assertIn("80'", all_text)
+        self.assertIn("81'", all_text)
+        self.assertIn("108'", all_text)
+        self.assertIn("118'", all_text)
+        self.assertTrue("PEN" in all_text or "Shootout" in all_text or "Penalty" in all_text)
+
+    def test_19_condensed_prompt_includes_player_actions(self):
+        """Verify individual goals, shots and completed passes are present in condensed prompt."""
+        query = "Compare Lionel Messi and Kylian Mbappe in the final."
+        intent = intent_detector.detect(query)
+        evidence = evidence_orchestrator.get_match_evidence(self.MATCH_ARGENTINA_FRANCE, detected_intent=intent)
+        condensed = ai_football_intelligence_service._condense_evidence_for_prompt(evidence, intent=intent, query=query)
+
+        self.assertIn("Lionel", condensed)
+        self.assertTrue("Mbappé" in condensed or "Mbappe" in condensed)
+        self.assertIn("Shots", condensed)
+        self.assertIn("Passes", condensed)
+        self.assertIn("Goals", condensed)
+
 
 if __name__ == "__main__":
     unittest.main()

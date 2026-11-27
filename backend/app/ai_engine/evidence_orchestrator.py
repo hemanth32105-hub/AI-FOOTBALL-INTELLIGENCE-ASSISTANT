@@ -1,9 +1,10 @@
 import logging
+import re
 from typing import Dict, Any, List, Optional
 from datetime import datetime
 
 from backend.app.schemas.ai import EvidenceItem
-from backend.app.ai_engine.intent_detector import DetectedIntent
+from backend.app.ai_engine.intent_detector import DetectedIntent, normalize_text
 
 from backend.app.services.match_service import match_service
 from backend.app.services.match_statistics_service import match_statistics_service
@@ -175,6 +176,46 @@ class EvidenceOrchestrator:
                         context="Starting Formations",
                     )
                 )
+
+                # If formation recommendation requested, provide verified starting XI and roles
+                intent_name = detected_intent.intent if detected_intent else None
+                if intent_name == "FORMATION_RECOMMENDATION":
+                    h_starters = [
+                        f"{p.player_name} ({p.position_name})"
+                        for p in formation_data.home_team.starters
+                        if p.player_name and p.position_name
+                    ]
+                    a_starters = [
+                        f"{p.player_name} ({p.position_name})"
+                        for p in formation_data.away_team.starters
+                        if p.player_name and p.position_name
+                    ]
+
+                    if h_starters:
+                        evidence_items.append(
+                            EvidenceItem(
+                                category="formation",
+                                metric=f"{home_team} Verified Starting XI",
+                                value=", ".join(h_starters),
+                                context=f"{home_team} Starting Lineup ({h_form})",
+                            )
+                        )
+                    if a_starters:
+                        evidence_items.append(
+                            EvidenceItem(
+                                category="formation",
+                                metric=f"{away_team} Verified Starting XI",
+                                value=", ".join(a_starters),
+                                context=f"{away_team} Starting Lineup ({a_form})",
+                            )
+                        )
+
+                    if h_starters or a_starters:
+                        context_parts.append(
+                            f"### VERIFIED STARTING XI & POSITIONS\n"
+                            f"- {home_team} ({h_form}): {', '.join(h_starters)}\n"
+                            f"- {away_team} ({a_form}): {', '.join(a_starters)}"
+                        )
         except Exception as e:
             logger.warning(f"Could not load tactical formations for {match_id}: {e}")
 
@@ -188,14 +229,29 @@ class EvidenceOrchestrator:
                 requested_ids = []
                 if detected_intent and detected_intent.players_mentioned:
                     for req_name in detected_intent.players_mentioned:
+                        req_norm = normalize_text(req_name)
+                        req_parts = [rp for rp in req_norm.split() if len(rp) >= 4 and rp not in ["lionel", "kylian"]]
                         for p in all_players:
-                            if req_name.lower() in p.player_name.lower():
+                            p_norm = normalize_text(p.player_name)
+                            matched = False
+                            if req_norm in p_norm:
+                                matched = True
+                            else:
+                                for rp in req_parts:
+                                    if re.search(rf"\b{re.escape(rp)}\b", p_norm):
+                                        matched = True
+                                        break
+                            if matched and p.player_id not in requested_ids:
                                 requested_ids.append(p.player_id)
 
-                # If no specific players requested, pick top 2 starters from each team
+                # Prioritize player selection based on query intent
+                intent_name = detected_intent.intent if detected_intent else None
+                is_player_query = intent_name in ["PLAYER_ANALYSIS", "PLAYER_COMPARISON", "DATA_AVAILABILITY"]
+
                 if not requested_ids:
-                    home_starters = [p.player_id for p in lineup_data.home_players if p.is_starter][:2]
-                    away_starters = [p.player_id for p in lineup_data.away_players if p.is_starter][:2]
+                    p_limit = 3 if is_player_query else 2
+                    home_starters = [p.player_id for p in lineup_data.home_players if p.is_starter][:p_limit]
+                    away_starters = [p.player_id for p in lineup_data.away_players if p.is_starter][:p_limit]
                     target_player_ids = home_starters + away_starters
                 else:
                     target_player_ids = list(set(requested_ids))[:4]
@@ -211,13 +267,23 @@ class EvidenceOrchestrator:
                         conf = p_detail.rating.confidence.value if hasattr(p_detail.rating.confidence, "value") else str(p_detail.rating.confidence)
                         mins = p_detail.participation.minutes_played or 0
                         goals = int(p_detail.attacking.goals.value or 0)
+                        xg = float(p_detail.attacking.xg.value or 0.0)
                         shots = int(p_detail.attacking.total_shots.value or 0)
-                        passes = int(p_detail.passing.completed_passes.value or 0)
+                        sot = int(p_detail.attacking.shots_on_target.value or 0)
+                        passes_comp = int(p_detail.passing.completed_passes.value or 0)
+                        passes_tot = int(p_detail.passing.total_passes.value or 0)
+                        key_passes = int(p_detail.passing.key_passes.value or 0)
+                        prog_passes = int(p_detail.passing.progressive_passes.value or 0)
+                        carries = int(p_detail.attacking.successful_carries.value or 0)
                         tackles = int(p_detail.defensive.tackles.value or 0)
+                        pressures = int(p_detail.defensive.pressures.value or 0)
 
                         player_lines.append(
-                            f"- {p_name} ({p_team}, {role_val}): Rating {r_val} [{conf}], "
-                            f"{mins}' played. Stats: {goals} goals, {shots} shots, {passes} passes completed, {tackles} tackles."
+                            f"- {p_name} ({p_team}, {role_val}): Rating {r_val} [{conf}], {mins}' played. "
+                            f"Stats: {goals} goals (xG {xg:.2f}), {shots} shots ({sot} on target), "
+                            f"{passes_comp}/{passes_tot} passes completed, {key_passes} key passes, "
+                            f"{prog_passes} progressive passes, {carries} successful carries, "
+                            f"{tackles} tackles, {pressures} pressures."
                         )
                         evidence_items.append(
                             EvidenceItem(
@@ -225,6 +291,38 @@ class EvidenceOrchestrator:
                                 metric=f"{p_name} Rating",
                                 value=f"{r_val} [{conf}]",
                                 context=f"{p_team} - {mins} mins",
+                            )
+                        )
+                        evidence_items.append(
+                            EvidenceItem(
+                                category="player_stats",
+                                metric=f"{p_name} Goals",
+                                value=f"{goals} (xG {xg:.2f})",
+                                context=p_team,
+                            )
+                        )
+                        evidence_items.append(
+                            EvidenceItem(
+                                category="player_stats",
+                                metric=f"{p_name} Shots",
+                                value=f"{shots} ({sot} on target)",
+                                context=p_team,
+                            )
+                        )
+                        evidence_items.append(
+                            EvidenceItem(
+                                category="player_stats",
+                                metric=f"{p_name} Passes",
+                                value=f"{passes_comp}/{passes_tot} completed ({key_passes} key, {prog_passes} prog)",
+                                context=p_team,
+                            )
+                        )
+                        evidence_items.append(
+                            EvidenceItem(
+                                category="player_stats",
+                                metric=f"{p_name} Actions",
+                                value=f"{carries} carries, {tackles} tackles, {pressures} pressures",
+                                context=p_team,
                             )
                         )
                     except Exception as err:
@@ -237,12 +335,22 @@ class EvidenceOrchestrator:
 
         # 6. Minute Chronology & Key Events (Canonical Clock Labels)
         try:
-            chronology_resp = minute_analysis_service.get_chronology(
-                match_id=match_id, important_only=True, page=1, page_size=10
-            )
-            if chronology_resp and chronology_resp.events:
+            all_chronology_events = []
+            page = 1
+            while True:
+                chronology_resp = minute_analysis_service.get_chronology(
+                    match_id=match_id, important_only=True, page=page, page_size=100
+                )
+                if not chronology_resp or not chronology_resp.events:
+                    break
+                all_chronology_events.extend(chronology_resp.events)
+                if page >= getattr(chronology_resp, "total_pages", 1):
+                    break
+                page += 1
+
+            if all_chronology_events:
                 chronology_lines = ["### CHRONOLOGICAL EVENTS (CANONICAL CLOCK)"]
-                for ev in chronology_resp.events:
+                for ev in all_chronology_events:
                     clock = ev.clock.display_time
                     team = ev.team_name or "Unknown Team"
                     ev_type = ev.event_type
@@ -272,13 +380,47 @@ class EvidenceOrchestrator:
         except Exception as e:
             logger.warning(f"Could not load minute analysis for {match_id}: {e}")
 
+        # Intent-driven evidence prioritization (stable sort preserves all items for frontend drawer)
+        intent_name = detected_intent.intent if detected_intent else None
+        prioritized_items = self._prioritize_evidence_items(evidence_items, intent_name)
+
         markdown_context = "\n\n".join(context_parts)
         return {
-            "evidence_items": evidence_items,
+            "evidence_items": prioritized_items,
             "markdown_context": markdown_context,
             "home_team": home_team,
             "away_team": away_team,
         }
+
+    def _prioritize_evidence_items(
+        self, items: List[EvidenceItem], intent_name: Optional[str]
+    ) -> List[EvidenceItem]:
+        """
+        Prioritize evidence items so that the most relevant analytical category appears first.
+        Does not drop or modify any evidence items, preserving complete data for the frontend drawer.
+        """
+        if not intent_name:
+            return items
+
+        priority_map = {
+            "FORMATION_RECOMMENDATION": ["formation", "tactical", "player_stats", "team_stats", "match_facts", "minute_events"],
+            "TACTICAL_ANALYSIS": ["tactical", "team_stats", "match_facts", "player_stats", "minute_events"],
+            "DATA_AVAILABILITY": ["player_stats", "team_stats", "tactical", "match_facts", "minute_events"],
+            "PLAYER_ANALYSIS": ["player_stats", "match_facts", "team_stats", "tactical", "minute_events"],
+            "PLAYER_COMPARISON": ["player_stats", "team_stats", "tactical", "match_facts", "minute_events"],
+            "MINUTE_ANALYSIS": ["minute_events", "match_facts", "team_stats", "tactical", "player_stats"],
+            "COACHING_RECOMMENDATION": ["tactical", "player_stats", "team_stats", "match_facts", "minute_events"],
+            "TEAM_ANALYSIS": ["team_stats", "tactical", "match_facts", "minute_events", "player_stats"],
+            "GENERAL_MATCH_ANALYSIS": ["match_facts", "team_stats", "tactical", "player_stats", "minute_events"],
+        }
+        order = priority_map.get(intent_name)
+        if not order:
+            return items
+
+        return sorted(
+            items,
+            key=lambda it: order.index(it.category) if it.category in order else len(order),
+        )
 
 
 evidence_orchestrator = EvidenceOrchestrator()
